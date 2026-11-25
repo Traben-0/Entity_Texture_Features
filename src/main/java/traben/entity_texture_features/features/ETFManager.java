@@ -233,6 +233,22 @@ public class ETFManager {
         }
     }
 
+    @Nullable
+    public ETFTexture parseETFTexture(@NotNull ResourceLocation vanillaIdentifier) {
+        return parseETFTexture(vanillaIdentifier, null);
+    }
+
+    @Nullable
+    public ETFTexture parseETFTexture(@NotNull ResourceLocation vanillaIdentifier, @Nullable ETFEntityRenderState entity) {
+        if (!vanillaIdentifier.getPath().endsWith(".png")) {
+            return null;
+        }
+        if (entity == null) {
+            return getETFTextureNoVariation(vanillaIdentifier);
+        }
+        return getETFTextureVariant(vanillaIdentifier, entity);
+    }
+
     @NotNull
     public ETFTexture getETFTextureNoVariation(ResourceLocation vanillaIdentifier) {
         return getOrCreateETFTexture(vanillaIdentifier);
@@ -256,8 +272,11 @@ public class ETFManager {
                 variator = ETFTextureVariator.of(vanillaIdentifier);
                 VARIATOR_MAP.put(vanillaIdentifier, variator);
                 if (ETF.config().getConfig().logTextureDataInitialization) {
-                    ETFUtils2.logMessage("Amount of 'base' textures: " + VARIATOR_MAP.size());
-                    ETFUtils2.logMessage("Total textures including variants: " + ETF_TEXTURE_CACHE.size());
+                    ETFUtils2.logMessage(
+                            "Processed texture: " + vanillaIdentifier +
+                            "\n - Amount of 'base' textures: " + VARIATOR_MAP.size() +
+                            "\n - Total textures including variants: " + ETF_TEXTURE_CACHE.size()
+                    );
                 }
             }
         }

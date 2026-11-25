@@ -180,7 +180,9 @@ public abstract class ETFUtils2 {
             return identifier;
 
         // get etf modified texture
-        ETFTexture etfTexture = ETFManager.getInstance().getETFTextureVariant(identifier, ETFState.state());
+        ETFTexture etfTexture = ETFManager.getInstance().parseETFTexture(identifier, ETFState.state());
+        if (etfTexture == null) return identifier;
+
         if (ETFState.allowTexturePatching) {
             etfTexture.assertPatchedTextures();
         }

@@ -48,7 +48,7 @@ public class MixinBufferBuilder implements ETFVertexConsumer {
         //todo sprites give atlas texture here
         if (renderLayer instanceof ETFRenderLayerWithTexture etfRenderLayerWithTexture) {
             Optional<ResourceLocation> possibleId = etfRenderLayerWithTexture.etf$getId();
-            possibleId.ifPresent(identifier -> etf$ETFTexture = ETFManager.getInstance().getETFTextureNoVariation(identifier));
+            possibleId.ifPresent(identifier -> etf$ETFTexture = ETFManager.getInstance().parseETFTexture(identifier));
         }
 //        else {
 //            etf$ETFTexture = null;

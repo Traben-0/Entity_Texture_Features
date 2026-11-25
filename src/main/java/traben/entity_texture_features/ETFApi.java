@@ -206,10 +206,10 @@ public final class ETFApi {
         if (entity != null) {
             ETFEntity etfEntity = (ETFEntity) entity;
             var state = stateOfEntityOrEntityState(etfEntity);
-            ETFTexture etfTexture = ETFManager.getInstance().getETFTextureVariant(defaultTexture, state);
-            if (etfTexture != null) {// just in case
+            ETFTexture etfTexture = ETFManager.getInstance().parseETFTexture(defaultTexture, state);
+            if (etfTexture != null) {
                 ResourceLocation etfIdentifier = etfTexture.getTextureIdentifier(state);
-                if (etfIdentifier != null) {// just in case
+                if (etfIdentifier != null) { // just in case
                     return etfIdentifier;
                 }
             }
@@ -245,10 +245,10 @@ public final class ETFApi {
 
     private static ResourceLocation getCurrentETFVariantTextureOfBlockEntityInternal(@NotNull ETFEntity etfEntity, @NotNull ResourceLocation defaultTexture) {
         var state = stateOfEntityOrEntityState(etfEntity);
-        ETFTexture etfTexture = ETFManager.getInstance().getETFTextureVariant(defaultTexture, state);
-        if (etfTexture != null) {// just in case
+        ETFTexture etfTexture = ETFManager.getInstance().parseETFTexture(defaultTexture, state);
+        if (etfTexture != null) {
             ResourceLocation etfIdentifier = etfTexture.getTextureIdentifier(state);
-            if (etfIdentifier != null) {// just in case
+            if (etfIdentifier != null) { // just in case
                 return etfIdentifier;
             }
         }
@@ -271,8 +271,8 @@ public final class ETFApi {
     @Nullable
     public static ResourceLocation getCurrentETFEmissiveTextureOfEntityOrNull(@NotNull Entity entity, @NotNull ResourceLocation defaultTexture) {
         if (entity != null) {
-            ETFTexture etfTexture = ETFManager.getInstance().getETFTextureVariant(defaultTexture, stateOfEntityOrEntityState(entity));
-            if (etfTexture != null) {// just in case
+            ETFTexture etfTexture = ETFManager.getInstance().parseETFTexture(defaultTexture, stateOfEntityOrEntityState(entity));
+            if (etfTexture != null) {
                 return etfTexture.getEmissiveIdentifierOfCurrentState();
             }
         }
@@ -289,8 +289,8 @@ public final class ETFApi {
     @Nullable
     public static ResourceLocation getCurrentETFEmissiveTextureOfBlockEntityOrNull(@NotNull BlockEntity entity, @NotNull ResourceLocation defaultTexture) {
         if (entity != null) {
-            ETFTexture etfTexture = ETFManager.getInstance().getETFTextureVariant(defaultTexture, stateOfEntityOrEntityState(entity));
-            if (etfTexture != null) {// just in case
+            ETFTexture etfTexture = ETFManager.getInstance().parseETFTexture(defaultTexture, stateOfEntityOrEntityState(entity));
+            if (etfTexture != null) {
                 return etfTexture.getEmissiveIdentifierOfCurrentState();
             }
         }
@@ -315,8 +315,8 @@ public final class ETFApi {
             @NotNull MultiBufferSource vertexConsumerProvider,
             @NotNull Model model
     ) {
-        ETFTexture etfTexture = ETFManager.getInstance().getETFTextureVariant(defaultTextureOfEntity, stateOfEntityOrEntityState(entity));
-        if (etfTexture != null) {// just in case
+        ETFTexture etfTexture = ETFManager.getInstance().parseETFTexture(defaultTextureOfEntity, stateOfEntityOrEntityState(entity));
+        if (etfTexture != null) {
             etfTexture.renderEmissive(matrixStack, vertexConsumerProvider, model);
         }
     }
@@ -337,8 +337,8 @@ public final class ETFApi {
             @NotNull MultiBufferSource vertexConsumerProvider,
             @NotNull ModelPart modelPart
     ) {
-        ETFTexture etfTexture = ETFManager.getInstance().getETFTextureVariant(defaultTextureOfEntity, stateOfEntityOrEntityState(entity));
-        if (etfTexture != null) {// just in case
+        ETFTexture etfTexture = ETFManager.getInstance().parseETFTexture(defaultTextureOfEntity, stateOfEntityOrEntityState(entity));
+        if (etfTexture != null) {
             etfTexture.renderEmissive(matrixStack, vertexConsumerProvider, modelPart);
         }
     }
@@ -360,8 +360,8 @@ public final class ETFApi {
             @NotNull MultiBufferSource vertexConsumerProvider,
             @NotNull Model model
     ) {
-        ETFTexture etfTexture = ETFManager.getInstance().getETFTextureVariant(defaultTextureOfEntity, stateOfEntityOrEntityState(entity));
-        if (etfTexture != null) {// just in case
+        ETFTexture etfTexture = ETFManager.getInstance().parseETFTexture(defaultTextureOfEntity, stateOfEntityOrEntityState(entity));
+        if (etfTexture != null) {
             etfTexture.renderEmissive(matrixStack, vertexConsumerProvider, model);
         }
     }
@@ -382,8 +382,8 @@ public final class ETFApi {
             @NotNull MultiBufferSource vertexConsumerProvider,
             @NotNull ModelPart modelPart
     ) {
-        ETFTexture etfTexture = ETFManager.getInstance().getETFTextureVariant(defaultTextureOfEntity, stateOfEntityOrEntityState(entity));
-        if (etfTexture != null) {// just in case
+        ETFTexture etfTexture = ETFManager.getInstance().parseETFTexture(defaultTextureOfEntity, stateOfEntityOrEntityState(entity));
+        if (etfTexture != null) {
             etfTexture.renderEmissive(matrixStack, vertexConsumerProvider, modelPart);
         }
     }

@@ -7,13 +7,9 @@ plugins {
     // Advanced users may use multiple (potentially independent) multi-version trees in different sub-projects.
     // This is currently equivalent to applying `com.replaymod.preprocess-root`.
     kotlin("jvm") version "2.3.0" apply false
-    id("gg.essential.loom") version "1.15.50" apply false // https://repo.essential.gg/#/public/gg/essential/loom/gg.essential.loom.gradle.plugin
+    id("gg.essential.loom") version "1.15.52" apply false // https://repo.essential.gg/#/public/gg/essential/loom/gg.essential.loom.gradle.plugin
     id("gg.essential.multi-version.root")
 }
-
-
-
-
 
 preprocess {
     // Here you first need to create a node per version you support and assign it an integer Minecraft version.
@@ -58,9 +54,9 @@ preprocess {
 //    val fabric = createNode("26.1-fabric", 26_01_00, "mojmap")
 //        fabric.link(n)
 
-    null.connectToVersion(26_03_00, forge = false, neoforge = true)
-        .connectToVersion(26_02_00, forge = false, neoforge = true)
-        .connectToVersion(26_01_00, forge = false, neoforge = true)
+    null.connectToVersion(26_03_00)
+        .connectToVersion(26_02_00)
+        .connectToVersion(26_01_00)
         .connectToVersion(1_21_11)
         .connectToVersion(1_21_09)
         .connectToVersion(1_21_06)
