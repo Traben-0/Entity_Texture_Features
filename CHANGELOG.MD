@@ -1,6 +1,8 @@
 [??]
 - fixed a skin feature tool crash
 - fixed crash with older skin shuffle versions e.g. 1.21.1 (just the crash, some functionality of skin shuffle might be broken)
+- fixed a memory leak with amendments skull piles
+
 
 [7.2.7]
 - fixed the enchanted skin pixels feature not working properly in 1.21.9+

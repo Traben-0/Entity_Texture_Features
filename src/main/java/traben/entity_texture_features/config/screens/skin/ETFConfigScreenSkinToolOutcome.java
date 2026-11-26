@@ -244,7 +244,7 @@ public class ETFConfigScreenSkinToolOutcome extends ETFScreenOldCompat {
 
                             // clear etf data of skin
                             if (Minecraft.getInstance().player != null) {
-                                ETFManager.getInstance().PLAYER_TEXTURE_MAP.removeEntryOnly(Minecraft.getInstance().player.getUUID());
+                                ETFManager.getInstance().removePlayerTextures(Minecraft.getInstance().player.getUUID());
                             }
                         }else {
                             ETFUtils2.logError("Failed to change in-game skin correctly, you might need to restart to see all the uploaded changes in-game", true);

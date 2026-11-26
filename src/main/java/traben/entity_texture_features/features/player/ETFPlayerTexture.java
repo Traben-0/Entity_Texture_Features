@@ -85,10 +85,37 @@ public class ETFPlayerTexture {
         return normalVanillaSkinIdentifier;
     }
 
+    public record Key(UUID uuid, @Nullable ResourceLocation skin) {
+        String textureName() {
+            return uuid + "_" + UUID.nameUUIDFromBytes(String.valueOf(skin).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+
+    private final Key mapKey;
+
+    public Key getKey() {
+        return mapKey;
+    }
+
+    public static ResourceLocation getClientPlayerSkin() {
+        assert Minecraft.getInstance().player != null;
+        //#if MC >= 12002
+        return Minecraft.getInstance().player.getSkin()
+                //#if MC >= 12109
+                .body().texturePath();
+                //#else
+                //$$ .texture();
+                //#endif
+        //#else
+        //$$ return Minecraft.getInstance().player.getSkinTextureLocation();
+        //#endif
+    }
+
     public ETFPlayerTexture(ETFPlayerEntity player, ResourceLocation rendererGivenSkin) {
         //initiate texture download as we need unprocessed texture from the skin server
         this.player = player;
         this.normalVanillaSkinIdentifier = rendererGivenSkin;
+        this.mapKey = new Key(player.etf$getUuid(), rendererGivenSkin);
 
         if (player instanceof Player) {
             //normal player entity
@@ -282,30 +309,21 @@ public class ETFPlayerTexture {
 
     //THIS REPRESENTS A NON FEATURED SKIN
     // must still create an object as the identifier is important to detect skin changes from other mods
-    private ETFPlayerTexture(ResourceLocation rendererGivenSkin, boolean shouldRetryOnFail) {
+    private ETFPlayerTexture(Key key, boolean shouldRetryOnFail) {
         this.player = null;
         this.shouldRetryOnFail = shouldRetryOnFail;
-        this.normalVanillaSkinIdentifier = rendererGivenSkin;
+        this.normalVanillaSkinIdentifier = key.skin();
+        this.mapKey = key;
     }
 
     public ETFPlayerTexture() {
         //exists only for tool
         this.player = (ETFPlayerEntity) Minecraft.getInstance().player;
         assert player != null;
+        this.normalVanillaSkinIdentifier = getClientPlayerSkin();
+        this.mapKey = new Key(player.etf$getUuid(), normalVanillaSkinIdentifier);
         if (player.etf$getEntity() != null) {
-            assert Minecraft.getInstance().player != null;
-            NativeImage skin =
-                    //#if MC >= 12002
-                    ETFUtils2.getNativeImageElseNull(Minecraft.getInstance().player.getSkin()
-                                    //#if MC >= 12109
-                                    .body().texturePath()
-                                    //#else
-                                    //$$ .texture()
-                                    //#endif
-                    );
-                    //#else
-                    //$$ ETFUtils2.getNativeImageElseNull(Minecraft.getInstance().player.getSkinTextureLocation());
-                    //#endif
+            NativeImage skin = ETFUtils2.getNativeImageElseNull(normalVanillaSkinIdentifier);
             if (skin != null) {
                 clientPlayerOriginalSkinImageForTool = skin;
                 changeSkinToThisForTool(skin);
@@ -528,9 +546,6 @@ public class ETFPlayerTexture {
 
     }
 
-    public boolean isCorrectObjectForThisSkin(ResourceLocation check) {
-        return check.equals(normalVanillaSkinIdentifier);
-    }
 
     @Nullable
     public ResourceLocation getBaseTextureIdentifierOrNullForVanilla(Player player) {
@@ -580,8 +595,7 @@ public class ETFPlayerTexture {
 
     private void skinFailed(@Nullable String reason, boolean retryLater) {
         if (!(UScreen.currentScreen() instanceof ETFConfigScreenSkinTool)) {
-            ETFManager.getInstance().PLAYER_TEXTURE_MAP.put(player.etf$getUuid(),
-                    new ETFPlayerTexture(normalVanillaSkinIdentifier, retryLater));
+            ETFManager.getInstance().PLAYER_TEXTURE_MAP.put(mapKey, new ETFPlayerTexture(mapKey, retryLater));
         } else if (reason != null) {
             ETFUtils2.logError("something went wrong applying skin in tool, or skin features are not added: " + reason);
         }
@@ -634,7 +648,7 @@ public class ETFPlayerTexture {
             }
         }
 
-        UUID id = player.etf$getUuid();
+        String textureName = mapKey.textureName();
 
         NativeImage modifiedSkin = ETFUtils2.emptyNativeImage(originalSkin.getWidth(), originalSkin.getHeight());
         modifiedSkin.copyFrom(originalSkin);
@@ -658,7 +672,7 @@ public class ETFPlayerTexture {
             ) {
 
                 hasFeatures = true;
-                ETFUtils2.logMessage("Found Player {" + player.etf$getName().getString() + "} with ETF texture features in skin. " + normalVanillaSkinIdentifier, false);
+                ETFUtils2.logMessage("Found skin for Player {" + player.etf$getName().getString() + "} with ETF texture features in skin. " + normalVanillaSkinIdentifier, false);
 
                 //region pixel choices
 
@@ -771,7 +785,7 @@ public class ETFPlayerTexture {
                             }
                         }
 
-                        texturedNoseIdentifier = skinRes( id + "_nose.png");
+                        texturedNoseIdentifier = skinRes(textureName + "_nose.png");
                         ETFUtils2.registerNativeImageToIdentifier(noseTexture, texturedNoseIdentifier);
                     }
                 }
@@ -787,7 +801,7 @@ public class ETFPlayerTexture {
                     coatStyle = controllerCoat;
                     int lengthOfCoat = choiceBoxChoices[2] - 1;
                     coatLength = lengthOfCoat + 1;
-                    coatIdentifier = skinRes( id + "_coat.png");
+                    coatIdentifier = skinRes(textureName + "_coat.png");
                     coatSkin = getCoatTexture(originalSkin, lengthOfCoat, controllerCoat >= 5);
                     ETFUtils2.registerNativeImageToIdentifier(coatSkin, coatIdentifier);
                     if (controllerCoat == 2 || controllerCoat == 4 || controllerCoat == 6 || controllerCoat == 8) {
@@ -818,8 +832,8 @@ public class ETFPlayerTexture {
                 //create and register blink textures this will allow the ETFTexture to build these automatically
                 NativeImage blinkSkinFile = null;
                 NativeImage blinkSkinFile2 = null;
-                ResourceLocation blinkIdentifier = skinRes(id + "_blink.png");
-                ResourceLocation blink2Identifier = skinRes(id + "_blink2.png");
+                ResourceLocation blinkIdentifier = skinRes(textureName + "_blink.png");
+                ResourceLocation blink2Identifier = skinRes(textureName + "_blink2.png");
 
                 int blinkChoice = choiceBoxChoices[0];
                 this.blinkType = blinkChoice;
@@ -896,19 +910,19 @@ public class ETFPlayerTexture {
                     emissiveImage = returnMatchPixels(modifiedSkin, boxChosenBounds, false);
 
                     if (emissiveImage != null) {
-                        emissiveIdentifier = skinRes(id + "_e.png");
+                        emissiveIdentifier = skinRes(textureName + "_e.png");
                         ETFUtils2.registerNativeImageToIdentifier(emissiveImage, emissiveIdentifier);
                         if (blinkSkinFile != null) {
                             emissiveBlinkImage = returnMatchPixels(blinkSkinFile, boxChosenBounds, false);
                             if (emissiveBlinkImage != null) {
-                                blinkEmissiveIdentifier = skinRes(id + "_blink_e.png");
+                                blinkEmissiveIdentifier = skinRes(textureName + "_blink_e.png");
                                 ETFUtils2.registerNativeImageToIdentifier(emissiveBlinkImage, blinkEmissiveIdentifier);
                             }
                         }
                         if (blinkSkinFile2 != null) {
                             emissiveBlink2Image = returnMatchPixels(blinkSkinFile2, boxChosenBounds, false);
                             if (emissiveBlink2Image != null) {
-                                blink2EmissiveIdentifier = skinRes(id + "_blink2_e.png");
+                                blink2EmissiveIdentifier = skinRes(textureName + "_blink2_e.png");
                                 ETFUtils2.registerNativeImageToIdentifier(emissiveBlink2Image, blink2EmissiveIdentifier);
                             }
                         }
@@ -916,14 +930,14 @@ public class ETFPlayerTexture {
                             NativeImage checkCoat = returnMatchPixels(modifiedSkin, boxChosenBounds, coatSkin, false);
 
                             if (checkCoat != null) {
-                                coatEmissiveIdentifier = skinRes(id + "_coat_e.png");
+                                coatEmissiveIdentifier = skinRes(textureName + "_coat_e.png");
                                 ETFUtils2.registerNativeImageToIdentifier(checkCoat, coatEmissiveIdentifier);
                             }
                         }
                         if (noseTexture != null) {
                             NativeImage checkNose = returnMatchPixels(modifiedSkin, boxChosenBounds, noseTexture, false);
                             if (checkNose != null) {
-                                texturedNoseIdentifierEmissive = skinRes(id + "_nose_e.png");
+                                texturedNoseIdentifierEmissive = skinRes(textureName + "_nose_e.png");
                                 ETFUtils2.registerNativeImageToIdentifier(checkNose, texturedNoseIdentifierEmissive);
                             }
                         }
@@ -948,19 +962,19 @@ public class ETFPlayerTexture {
                     int[] boxChosenBounds = getSkinPixelBounds("marker" + (markerChoices.indexOf(2) + 1));
                     NativeImage check = returnMatchPixels(modifiedSkin, boxChosenBounds, invertMatch);
                     if (check != null) {
-                        baseEnchantIdentifier = skinRes(id + "_enchant.png");
+                        baseEnchantIdentifier = skinRes(textureName + "_enchant.png");
                         ETFUtils2.registerNativeImageToIdentifier(check, baseEnchantIdentifier);
                         if (blinkSkinFile != null) {
                             NativeImage checkBlink = returnMatchPixels(blinkSkinFile, boxChosenBounds, invertMatch);
                             if (checkBlink != null) {
-                                baseEnchantBlinkIdentifier = skinRes(id + "_blink_enchant.png");
+                                baseEnchantBlinkIdentifier = skinRes(textureName + "_blink_enchant.png");
                                 ETFUtils2.registerNativeImageToIdentifier(checkBlink, baseEnchantBlinkIdentifier);
                             }
                         }
                         if (blinkSkinFile2 != null) {
                             NativeImage checkBlink = returnMatchPixels(blinkSkinFile2, boxChosenBounds, invertMatch);
                             if (checkBlink != null) {
-                                baseEnchantBlink2Identifier = skinRes(id + "_blink2_enchant.png");
+                                baseEnchantBlink2Identifier = skinRes(textureName + "_blink2_enchant.png");
                                 ETFUtils2.registerNativeImageToIdentifier(checkBlink, baseEnchantBlink2Identifier);
                             }
                         }
@@ -968,7 +982,7 @@ public class ETFPlayerTexture {
                             NativeImage checkCoat = returnMatchPixels(modifiedSkin, boxChosenBounds, coatSkin, invertMatch);
 
                             if (checkCoat != null) {
-                                coatEnchantedIdentifier = skinRes(id + "_coat_enchant.png");
+                                coatEnchantedIdentifier = skinRes(textureName + "_coat_enchant.png");
                                 ETFUtils2.registerNativeImageToIdentifier(checkCoat, coatEnchantedIdentifier);
                             }
                         }
@@ -977,7 +991,7 @@ public class ETFPlayerTexture {
                             NativeImage checkNose = returnMatchPixels(modifiedSkin, boxChosenBounds, noseTexture, invertMatch);
 
                             if (checkNose != null) {
-                                texturedNoseIdentifierEnchanted = skinRes(id + "_nose_enchant.png");
+                                texturedNoseIdentifierEnchanted = skinRes(textureName + "_nose_enchant.png");
                                 ETFUtils2.registerNativeImageToIdentifier(checkNose, texturedNoseIdentifierEnchanted);
                             }
                         }
@@ -996,21 +1010,21 @@ public class ETFPlayerTexture {
 
                 if (hasEmissives) {
                     if (emissiveImage != null) {
-                        modifiedSkinPatchedIdentifier = skinRes(id + "_e_patched.png");
+                        modifiedSkinPatchedIdentifier = skinRes(textureName + "_e_patched.png");
                         ETFTexture.patchTextureToRemoveZFightingWithOtherTexture(modifiedSkin, emissiveImage);
 
                         ETFUtils2.registerNativeImageToIdentifier(modifiedSkin, modifiedSkinPatchedIdentifier);
                         ETFManager.getInstance().ETF_TEXTURE_CACHE.put(modifiedSkinPatchedIdentifier,
                                 ETFTexture.manual(modifiedSkinPatchedIdentifier, emissiveIdentifier, baseEnchantIdentifier));
                         if (blinkSkinFile != null) {
-                            modifiedSkinBlinkPatchedIdentifier = skinRes(id + "_blink_e_patched.png");
+                            modifiedSkinBlinkPatchedIdentifier = skinRes(textureName + "_blink_e_patched.png");
                             ETFTexture.patchTextureToRemoveZFightingWithOtherTexture(blinkSkinFile, emissiveBlinkImage);
                             ETFUtils2.registerNativeImageToIdentifier(blinkSkinFile, modifiedSkinBlinkPatchedIdentifier);
                             ETFManager.getInstance().ETF_TEXTURE_CACHE.put(modifiedSkinBlinkPatchedIdentifier,
                                     ETFTexture.manual(modifiedSkinBlinkPatchedIdentifier, blinkEmissiveIdentifier, baseEnchantBlinkIdentifier));
                         }
                         if (blinkSkinFile2 != null) {
-                            modifiedSkinBlink2PatchedIdentifier = skinRes(id + "_blink2_e_patched.png");
+                            modifiedSkinBlink2PatchedIdentifier = skinRes(textureName + "_blink2_e_patched.png");
                             ETFTexture.patchTextureToRemoveZFightingWithOtherTexture(blinkSkinFile2, emissiveBlink2Image);
                             ETFUtils2.registerNativeImageToIdentifier(blinkSkinFile2, modifiedSkinBlink2PatchedIdentifier);
                             ETFManager.getInstance().ETF_TEXTURE_CACHE.put(modifiedSkinBlink2PatchedIdentifier,
@@ -1021,7 +1035,7 @@ public class ETFPlayerTexture {
 
                 //endregion
 
-                ResourceLocation modifiedSkinIdentifier = skinRes(id + ".png");
+                ResourceLocation modifiedSkinIdentifier = skinRes(textureName + ".png");
                 ETFUtils2.registerNativeImageToIdentifier(modifiedSkin, modifiedSkinIdentifier);
 
                 //create etf texture with player initiator

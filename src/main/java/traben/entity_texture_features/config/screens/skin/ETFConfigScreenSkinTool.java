@@ -91,7 +91,7 @@ public class ETFConfigScreenSkinTool extends ETFScreenOldCompat {
     private void onExit() {
         ETF.config().getConfig().enableBlinking = originalEnableBlinking;
         if (Minecraft.getInstance().player != null) {
-            ETFManager.getInstance().PLAYER_TEXTURE_MAP.removeEntryOnly(Minecraft.getInstance().player.getUUID());
+            ETFManager.getInstance().removePlayerTextures(Minecraft.getInstance().player.getUUID());
         }
         thisETFPlayerTexture = null;
 
@@ -115,10 +115,11 @@ public class ETFConfigScreenSkinTool extends ETFScreenOldCompat {
 
 
         if (Minecraft.getInstance().player != null && thisETFPlayerTexture == null) {
-            thisETFPlayerTexture = ETFManager.getInstance().PLAYER_TEXTURE_MAP.get(Minecraft.getInstance().player.getUUID());
+            thisETFPlayerTexture = ETFManager.getInstance().PLAYER_TEXTURE_MAP.get(new ETFPlayerTexture.Key(
+                    Minecraft.getInstance().player.getUUID(), ETFPlayerTexture.getClientPlayerSkin()));
             if (thisETFPlayerTexture == null) {
                 ETFPlayerTexture etfPlayerTexture = new ETFPlayerTexture();
-                ETFManager.getInstance().PLAYER_TEXTURE_MAP.put(Minecraft.getInstance().player.getUUID(), etfPlayerTexture);
+                ETFManager.getInstance().PLAYER_TEXTURE_MAP.put(etfPlayerTexture.getKey(), etfPlayerTexture);
                 thisETFPlayerTexture = etfPlayerTexture;
             } else if (thisETFPlayerTexture.etfTextureOfFinalBaseSkin != null) {
                 thisETFPlayerTexture.etfTextureOfFinalBaseSkin.setGUIBlink();

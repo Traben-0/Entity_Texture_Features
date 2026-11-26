@@ -14,7 +14,6 @@ import traben.entity_texture_features.features.state.ETFState;
 import traben.entity_texture_features.features.texture_handlers.ETFDirectory;
 import traben.entity_texture_features.features.texture_handlers.ETFTexture;
 import traben.entity_texture_features.features.texture_handlers.ETFTextureVariator;
-import traben.entity_texture_features.utils.ETFEntity;
 import traben.entity_texture_features.utils.ETFLruCache;
 import traben.entity_texture_features.utils.ETFUtils2;
 
@@ -37,7 +36,7 @@ public class ETFManager {
     private static final ETFTexture ETF_ERROR_TEXTURE = getErrorETFTexture();
     private static ETFManager instance;
     public final Set<String> EMISSIVE_SUFFIX_LIST = new HashSet<>();
-    public final ETFLruCache<UUID, @Nullable ETFPlayerTexture> PLAYER_TEXTURE_MAP = new ETFLruCache<>();
+    public final ETFLruCache<ETFPlayerTexture.Key, @Nullable ETFPlayerTexture> PLAYER_TEXTURE_MAP = new ETFLruCache<>();
     public final ArrayList<String> KNOWN_RESOURCEPACK_ORDER = new ArrayList<>();
     public final Set<EntityType<?>> ENTITY_TYPE_IGNORE_PARTICLES = new HashSet<>();
     // this is a cache of all known ETFTexture versions of any existing resource-pack texture, used to prevent remaking objects
@@ -300,6 +299,10 @@ public class ETFManager {
         }
     }
 
+    public void removePlayerTextures(UUID uuid) {
+        PLAYER_TEXTURE_MAP.keySet().removeIf(key -> key.uuid().equals(uuid));
+    }
+
     @Nullable
     public ETFPlayerTexture getPlayerTexture(Player player, ResourceLocation rendererGivenSkin) {
         return getPlayerTexture((ETFPlayerEntity) player, rendererGivenSkin);
@@ -308,28 +311,33 @@ public class ETFManager {
     @Nullable
     public ETFPlayerTexture getPlayerTexture(ETFPlayerEntity player, ResourceLocation rendererGivenSkin) {
         try {
-            UUID id = player.etf$getUuid();
-            if (PLAYER_TEXTURE_MAP.containsKey(id)) {
-                ETFPlayerTexture possibleSkin = PLAYER_TEXTURE_MAP.get(id);
-                if (possibleSkin == null ||
-                        (possibleSkin.player == null && possibleSkin.isCorrectObjectForThisSkin(rendererGivenSkin))) {
-                    return null;
-                } else if (possibleSkin.isCorrectObjectForThisSkin(rendererGivenSkin)
-                        || UScreen.currentScreen() instanceof ETFConfigScreenSkinTool) {
-                    return possibleSkin;
-                }
+            UUID uuid = player.etf$getUuid();
+            // the skin tool's texture always applies to the client player while it is open
+            if (UScreen.currentScreen() instanceof ETFConfigScreenSkinTool tool
+                    && tool.thisETFPlayerTexture != null
+                    && Minecraft.getInstance().player != null
+                    && uuid.equals(Minecraft.getInstance().player.getUUID())) {
+                return tool.thisETFPlayerTexture;
             }
-            PLAYER_TEXTURE_MAP.put(id, null); // incase of crash
+
+            // Note: uuid alone is insufficient, because of amendments skull piles having each head share the same ETF calculated uuid, but each head has a different skin.
+            var key = new ETFPlayerTexture.Key(uuid, rendererGivenSkin);
+
+            if (PLAYER_TEXTURE_MAP.containsKey(key)) {
+                ETFPlayerTexture possibleSkin = PLAYER_TEXTURE_MAP.get(key);
+                return possibleSkin == null || possibleSkin.player == null ? null : possibleSkin;
+            }
+            PLAYER_TEXTURE_MAP.put(key, null); // incase of crash
             ETFPlayerTexture etfPlayerTexture = new ETFPlayerTexture(player, rendererGivenSkin);
-            var set = PLAYER_TEXTURE_MAP.get(id);
+            var set = PLAYER_TEXTURE_MAP.get(key);
             if (set != null) {
                 if (set.shouldRetryOnFail) { // todo tech debt, need to rewrite this whole player skin system
-                    PLAYER_TEXTURE_MAP.remove(id);
+                    PLAYER_TEXTURE_MAP.remove(key);
                     return null;
                 }
                 return set;
             }
-            PLAYER_TEXTURE_MAP.put(id, etfPlayerTexture);
+            PLAYER_TEXTURE_MAP.put(key, etfPlayerTexture);
             return etfPlayerTexture;
         } catch (Exception e) {
             return null;
