@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.LightLayer;
@@ -152,7 +151,7 @@ public final class ETFConfig extends TConfig {
         var key = ((ETFEntity) entity).etf$getEntityKey();
         if (key != null && entityLightOverrides.containsKey(key)) {
             //noinspection deprecation
-            int lightETF = Mth.clamp(entityLightOverrides.get(key), 0, 15);
+            int lightETF = ETFUtils2.clamp(entityLightOverrides.get(key), 0, 15);
             // recalculate to avoid child overrides
             var pos = BlockPos.containing(entity.getLightProbePosition(tickDelta));
             int block = entity.level().getBrightness(LightLayer.SKY, pos);//LightmapTextureManager.getBlockLightCoordinates(light);
@@ -171,8 +170,7 @@ public final class ETFConfig extends TConfig {
             return light;
         var key = state.entityKey();
         if (key != null && entityLightOverrides.containsKey(key)) {
-            //noinspection deprecation
-            int lightETF = Mth.clamp(entityLightOverrides.get(key), 0, 15);
+            int lightETF = ETFUtils2.clamp(entityLightOverrides.get(key), 0, 15);
 
             var world = state.world();
             var pos = state.blockPos();
@@ -292,7 +290,14 @@ public final class ETFConfig extends TConfig {
             var warn = new TConfigEntryText("config.entity_features.per_entity_settings.blocks");
             var warn2 = new TConfigEntryText("config.entity_features.per_entity_settings.blocks2");
             category.add(warn, warn2);
+            //#if MC >= 26.4
+            //$$ net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.stream().filter(entityType ->
+            //$$         net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER.containsKey(
+            //$$                 net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entityType))
+            //$$ ).forEach(entityType -> {
+            //#else
             BlockEntityRenderers.PROVIDERS.keySet().forEach(entityType -> {
+            //#endif
                 String translationKey = getBlockEntityTypeToTranslationKey(entityType);
                 var entityCategory = new TConfigEntryCategory(translationKey).add(warn, warn2);
                 addEntityConfigs(entityCategory, translationKey);

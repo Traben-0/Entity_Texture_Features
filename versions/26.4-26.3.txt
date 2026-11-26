@@ -1,0 +1,2 @@
+net.minecraft.client.gui.GuiPipeline net.minecraft.client.renderer.RenderPipelines
+net.minecraft.client.gui.GuiPipeline TEXTURED GUI_TEXTURED

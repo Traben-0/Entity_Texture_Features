@@ -3,7 +3,9 @@ package traben.entity_texture_features.features.player;
 import com.google.common.hash.Hashing;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
+//#if MC < 26.4
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//#endif
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.ETF;
 import traben.entity_texture_features.config.screens.skin.ETFConfigScreenSkinTool;
@@ -250,6 +252,15 @@ public class ETFPlayerTexture {
             //#endif
         } catch (IOException e) {
             if (rendererGivenSkin != null) {
+                //#if MC > 26.4
+                //$$ check this now that skin changer mods are probably updated
+                //#elseif MC >= 26.4
+                //$$ //TODO Bruh moment
+                //$$ // Unless they passed this through vanilla's registerTextureInManager(), ETF won't know it...
+                //$$ // RIP skin changer mods for now probably
+                //$$ NativeImage copy = ETFUtils2.getRegisteredNativeImageCopyElseNull(rendererGivenSkin);
+                //$$ if (copy != null) return copy;
+                //#else
                 var texture = Minecraft.getInstance().getTextureManager().getTexture(rendererGivenSkin);
                 if (texture instanceof DynamicTexture dynamicTexture) {
                     NativeImage px = Objects.requireNonNull(dynamicTexture.getPixels());
@@ -257,6 +268,7 @@ public class ETFPlayerTexture {
                     copy.copyFrom(px);
                     return copy;
                 }
+                //#endif
             }
             throw e;
         }

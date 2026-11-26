@@ -39,6 +39,7 @@ fun MutableList<String>.version(mcVersion: Int, forge: Boolean = true, neoforge:
 }
 
 mutableListOf<String>()
+    .version(26_04_00, forge = false, neoforge = false)
     .version(26_03_00)
     .version(26_02_00)
     .version(26_01_00)

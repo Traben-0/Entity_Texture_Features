@@ -577,7 +577,10 @@ public class ETFConfigScreenSkinTool extends ETFScreenOldCompat {
         float w = livingEntity.getScale();
         Vector3f vector3f = new Vector3f(0.0F, livingEntity.getBbHeight() / 2.0F + f * w, 0.0F);
         float x = (float)m / w;
-        //#if MC >= 1.21.11
+        //#if MC >= 26.4
+        //$$ guiGraphics.entity(net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractRenderState(livingEntity),
+        //$$         x, vector3f, quaternionf, quaternionf2, i, j, k, l);
+        //#elseif MC >= 1.21.11
         //$$ guiGraphics.submitEntityRenderState(InventoryScreen.extractRenderState(livingEntity),
         //$$         x, vector3f, quaternionf, quaternionf2, i, j, k, l);
         //#else
@@ -983,7 +986,10 @@ public class ETFConfigScreenSkinTool extends ETFScreenOldCompat {
         }
 
         @Override
-        //#if MC >= 26.1
+        //#if MC >= 26.4
+        //$$ public void extractRenderState(final GuiGraphicsExtractor context) {
+        //$$     super.extractRenderState(context);
+        //#elseif MC >= 26.1
         //$$ public void extractRenderState(final GuiGraphicsExtractor context, final int mouseX, final int mouseY, final float delta) {
         //$$     super.extractRenderState(context, mouseX, mouseY, delta);
         //#else

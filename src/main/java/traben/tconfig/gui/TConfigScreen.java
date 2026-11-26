@@ -58,7 +58,14 @@ public class TConfigScreen extends Screen {
     }
 
     @Override
-    //#if MC >= 26.1
+    //#if MC >= 26.4
+    //$$ public final void extractRenderState(final GuiGraphicsExtractor context) {
+    //$$     extractRenderState(context, context.mouseX(), context.mouseY(), context.partialTicks());
+    //$$ }
+    //$$
+    //$$ // keeps the pre 26.4 signature for subclasses, 26.4+ reads the mouse and delta from the extractor
+    //$$ public void extractRenderState(final GuiGraphicsExtractor context, final int mouseX, final int mouseY, final float delta) {
+    //#elseif MC >= 26.1
     //$$ public void extractRenderState(final GuiGraphicsExtractor context, final int mouseX, final int mouseY, final float delta) {
     //#else
     public void render(final GuiGraphics context, final int mouseX, final int mouseY, final float delta) {
@@ -67,7 +74,9 @@ public class TConfigScreen extends Screen {
         //$$ this.renderBackground(context);
         //#endif
 
-        //#if MC >= 26.1
+        //#if MC >= 26.4
+        //$$ super.extractRenderState(context);
+        //#elseif MC >= 26.1
         //$$ super.extractRenderState(context, mouseX, mouseY, delta);
         //#else
         super.render(context, mouseX, mouseY, delta);

@@ -105,14 +105,20 @@ public abstract class MixinPackScreen extends Screen {
 
             //override required because textured button widget just doesnt work
             @Override
-            //#if MC >= 26.1
+            //#if MC >= 26.4
+            //$$ public void extractContents(GuiGraphicsExtractor context) {
+            //#elseif MC >= 26.1
             //$$ public void extractContents(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
             //#elseif MC >= 1.21.11
             //$$ public void renderContents(GuiGraphics context, int mouseX, int mouseY, float delta) {
             //#else
             public void renderWidget(GuiGraphics context, int mouseX, int mouseY, float delta) {
             //#endif
+                //#if MC >= 26.4
+                //$$ Identifier identifier = this.isHovered() || this.isFocused() ? etf$FOCUSED : etf$UNFOCUSED;
+                //#else
                 ResourceLocation identifier = this.isHoveredOrFocused() ? etf$FOCUSED : etf$UNFOCUSED;
+                //#endif
 
                 //#if MC>=12106
                 context.blit(RenderPipelines.GUI_TEXTURED, identifier, this.getX(), this.getY(), 0, 0, this.width, this.height, this.width, this.height);

@@ -132,7 +132,13 @@ public class TConfigEntryListWidget extends AbstractSelectionList<TConfigEntryLi
 
         protected @Nullable AbstractWidget lastWidgetRendered = null;
 
-        //#if MC >= 12109
+        //#if MC >= 26.4
+        //$$ @Override
+        //$$ public void extractContent(final GuiGraphicsExtractor guiGraphics, final boolean bl) {
+        //$$     lastWidgetRendered = getWidget(getContentX(), getContentY(), getContentWidth(), getContentHeight());
+        //$$     if (lastWidgetRendered != null) lastWidgetRendered.extractRenderState(guiGraphics);
+        //$$ }
+        //#elseif MC >= 12109
         @Override
         public void renderContent(final GuiGraphics guiGraphics, final int i, final int j, final boolean bl, final float f) {
             lastWidgetRendered = getWidget(getContentX(), getContentY(), getContentWidth(), getContentHeight());

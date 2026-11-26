@@ -10,10 +10,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
+//#if MC < 26.4
 //#if MC >= 12104
 import net.minecraft.client.renderer.texture.DynamicTexture;
 //#else
 //$$ import net.minecraft.client.renderer.texture.HttpTexture;
+//#endif
 //#endif
 
 //#if MC >= 12109
@@ -210,6 +212,10 @@ public class ETFConfigScreenSkinToolOutcome extends ETFScreenOldCompat {
                             }
 
                             // update the registered texture
+                            //#if MC >= 26.4
+                            //$$ // 26.4+ textures have no CPU pixels to replace, so register a new texture in its place
+                            //$$ ETFUtils2.registerNativeImageToIdentifier(skin, Minecraft.getInstance().player.getSkin().body().texturePath());
+                            //#else
                             var texture = Minecraft.getInstance().getTextureManager().getTexture(Minecraft.getInstance().player.getSkin()
                                     //#if MC >= 12109
                                     .body().texturePath());
@@ -219,6 +225,7 @@ public class ETFConfigScreenSkinToolOutcome extends ETFScreenOldCompat {
                             if(texture instanceof DynamicTexture dynamicTexture){
                                 dynamicTexture.setPixels(skin);
                             }
+                            //#endif
 
                             //#else
                             //$$ HttpTexture skinfile =

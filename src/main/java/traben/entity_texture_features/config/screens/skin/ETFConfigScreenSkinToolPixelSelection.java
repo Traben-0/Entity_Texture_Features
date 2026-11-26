@@ -112,7 +112,9 @@ public class ETFConfigScreenSkinToolPixelSelection extends ETFScreenOldCompat {
                     }
                 }, Supplier::get) {
 
-            //#if MC >= 26.1
+            //#if MC >= 26.4
+            //$$ @Override protected void extractContents(GuiGraphicsExtractor guiGraphics) {}
+            //#elseif MC >= 26.1
             //$$ @Override protected void extractContents(GuiGraphicsExtractor guiGraphics, int i, int j, float f) {}
             //#elseif MC >= 12111
             //$$ @Override protected void renderContents(GuiGraphics guiGraphics, int i, int j, float f) {}

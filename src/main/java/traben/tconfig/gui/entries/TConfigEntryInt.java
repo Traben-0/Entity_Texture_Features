@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
+import traben.entity_texture_features.utils.ETFUtils2;
 
 public class TConfigEntryInt extends TConfigEntryValue<Integer> {
 
@@ -104,7 +104,7 @@ public class TConfigEntryInt extends TConfigEntryValue<Integer> {
         }
 
         private void setValue(int intIndex) {
-            this.value = (Mth.clamp(intIndex, min, max) - min) / (double) difference;
+            this.value = (ETFUtils2.clamp(intIndex, min, max) - min) / (double) difference;
 //            snapValueToNearestIndex();
             updateMessage();
         }

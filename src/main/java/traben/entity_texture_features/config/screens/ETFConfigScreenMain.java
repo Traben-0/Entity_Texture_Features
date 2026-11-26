@@ -81,6 +81,15 @@ public class ETFConfigScreenMain extends TConfigScreenMain {
 
 //#if MC>=12106
     public void drawEntity12106(GuiGraphics context, int x, int y, int size, int width, int height, LivingEntity entity, int mouseX, int mouseY) {
+        //#if MC >= 26.4
+        //$$ // Mouse position is now read from the extractor itself
+        //$$ net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
+        //$$         context,
+        //$$         x, y, width, height,
+        //$$         size, 0.0625F,
+        //$$         entity
+        //$$ );
+        //#else
         InventoryScreen.renderEntityInInventoryFollowsMouse(
                 context,
                 x, y, width, height,
@@ -89,6 +98,7 @@ public class ETFConfigScreenMain extends TConfigScreenMain {
                 entity
 
         );//todo
+        //#endif
     }
 //#else
 //$$     public static void drawEntity(GuiGraphics context, float x, float y, int size, Quaternionf quaternionf, @Nullable Quaternionf quaternionf2, LivingEntity entity, int mouseX, int mouseY) {

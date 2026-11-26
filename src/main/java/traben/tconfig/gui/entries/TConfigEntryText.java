@@ -40,11 +40,16 @@ public class TConfigEntryText extends TConfigEntry {
         String lastLine = null;
 
         for (FormattedText line : lines) {
+            //#if MC >= 26.4
+            //$$ String lineString = line.getString(Integer.MAX_VALUE);
+            //#else
+            String lineString = line.getString();
+            //#endif
             if (lastLine != null) {
-                list.add(new TwoLines(lastLine, line.getString(), alignment));
+                list.add(new TwoLines(lastLine, lineString, alignment));
                 lastLine = null;
             } else {
-                lastLine = line.getString();
+                lastLine = lineString;
             }
 
         }
@@ -151,6 +156,14 @@ public class TConfigEntryText extends TConfigEntry {
         }
 
 
+        //#if MC >= 26.4
+        //$$ @Override
+        //$$ public void extractContent(final GuiGraphicsExtractor context, final boolean hovered) {
+        //$$     lastWidgetRendered = getWidget(getContentX(), getContentY(), getContentWidth(), getContentHeight());
+        //$$     widget.extractRenderState(context);
+        //$$     widget2.extractRenderState(context);
+        //$$ }
+        //#else
         //#if MC >= 12109
         @Override
         public void renderContent(final GuiGraphics context, final int mouseX, final int mouseY, final boolean hovered, final float tickDelta) {
@@ -175,5 +188,6 @@ public class TConfigEntryText extends TConfigEntry {
                     //#endif
                             (context, mouseX, mouseY, tickDelta);
         }
+        //#endif
     }
 }

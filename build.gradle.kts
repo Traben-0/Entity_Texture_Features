@@ -44,6 +44,7 @@ base.archivesName.set("entity_texture_features-$modVersion-${project.name}")
 
 val manuallyAccessTransform = mcVersion >= 26_00_00 && platform.isNeoForge
 val accessWidener = "entity_texture_features_" + when {
+    mcVersion >= 26_04_00 -> 17
     mcVersion >= 26_03_00 -> 16
     mcVersion >= 26_02_00 -> 15
     mcVersion >= 26_01_00 -> 14
@@ -130,6 +131,7 @@ dependencies {
 
     "SODIUM" setVar (
             modImpl("maven.modrinth:sodium:",
+                26_03_00 to ver("tFcTKXDx", null, "2R9btaY6"),
                 26_02_00 to ver("3QgJXuSK", null, "5dWEDeL4"),
                 26_01_00 to ver("1rha2U1D", null, "I6y5LD6f"),
                 1_21_09 to ver("fVbw1C7i", null,  "dfyNHRhw"),
@@ -149,6 +151,7 @@ dependencies {
 
     "IRIS" setVar (
             modImpl("maven.modrinth:iris:",
+                26_03_00 to ver("vTN4NRGW", null, "Ag5S66CF"),
                 26_02_00 to ver("3uIIps8q", null, "1.11.2+26.2-neoforge"),
                 26_01_00 to ver("MwcLS51S", null, "YEGDGnJM"),
                 //1_21_11 to ver("TSXvi2yD", null,  "t3ruzodq"), //"k9tHcfnb"), //todo why does this break
@@ -177,6 +180,7 @@ dependencies {
 
     if (platform.isFabric) {
         modImpl("maven.modrinth:modmenu:",
+            26_03_00 to "xckkBHD5",
             26_02_00 to "TLnEHUyx",
             26_01_00 to "XIDyVLo7",
             1_21_05 to "R7uVB42W",

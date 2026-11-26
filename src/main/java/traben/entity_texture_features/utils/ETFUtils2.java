@@ -34,8 +34,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
+//#if MC >= 26.4
+//$$ import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+//$$ import net.minecraft.client.renderer.texture.TextureResources;
+//#else
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+//#endif
 import net.minecraft.network.chat.MutableComponent;
 
 //#if MC >= 12103
@@ -90,6 +95,10 @@ public abstract class ETFUtils2 {
     //#else
     public static final int FULL_BRIGHT = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
     //#endif
+
+    public static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
 
     public static int packLight(int sky, int block) {
         //#if MC >= 26.1
@@ -387,6 +396,9 @@ public abstract class ETFUtils2 {
                     return null;
                 }
             } else {
+                //#if MC >= 26.4
+                //$$ return getRegisteredNativeImageCopyElseNull(identifier);
+                //#else
                 AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(identifier);
                 if (texture instanceof DynamicTexture nativeImageBackedTexture) {
                     var image2 = nativeImageBackedTexture.getPixels();
@@ -396,6 +408,7 @@ public abstract class ETFUtils2 {
                     return image3;
                 }
                 return null;
+                //#endif
             }
         } catch (Exception e) {
             return null;
@@ -498,6 +511,27 @@ public abstract class ETFUtils2 {
         return empty;
     }
 
+    //#if MC >= 26.4
+    //$$ private static final Map<Identifier, TextureResources> REGISTERED_TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+    //$$ private static final Map<Identifier, NativeImage> REGISTERED_IMAGES = new java.util.concurrent.ConcurrentHashMap<>();
+    //$$
+    //$$ // used to keep pixels of textures vanilla registers itself, such as downloaded player skins
+    //$$ public static void keepNativeImageCopy(Identifier identifier, NativeImage image) {
+    //$$     NativeImage copy = new NativeImage(image.getWidth(), image.getHeight(), false);
+    //$$     copy.copyFrom(image);
+    //$$     NativeImage old = REGISTERED_IMAGES.put(identifier, copy);
+    //$$     if (old != null) old.close();
+    //$$ }
+    //$$
+    //$$ public static @Nullable NativeImage getRegisteredNativeImageCopyElseNull(@Nullable Identifier identifier) {
+    //$$     NativeImage image = REGISTERED_IMAGES.get(identifier);
+    //$$     if (image == null) return null;
+    //$$     NativeImage copy = new NativeImage(image.getWidth(), image.getHeight(), false);
+    //$$     copy.copyFrom(image);
+    //$$     return copy;
+    //$$ }
+    //#endif
+
     public static boolean registerNativeImageToIdentifier(NativeImage image, ResourceLocation identifier) {
         if (image == null || identifier == null) {
             logError("registering native image failed: " + image + ", " + identifier);
@@ -509,6 +543,16 @@ public abstract class ETFUtils2 {
                     NativeImage closableImage = new NativeImage(image.getWidth(), image.getHeight(), true);
                     closableImage.copyFrom(image);
 
+                    //#if MC >= 26.4
+                    //$$ // 26.4+ textures no longer keep their pixels on the CPU, so ETF keeps its own copy for read back
+                    //$$ // and owns the GPU resources it registers, closing them when replaced
+                    //$$ TextureResources gpuTexture = TextureResources.from2dImage(identifier::toString, closableImage);
+                    //$$ Minecraft.getInstance().getTextureManager().registerProvider(identifier, new ExternalTextureProvider(gpuTexture));
+                    //$$ TextureResources oldGpuTexture = REGISTERED_TEXTURES.put(identifier, gpuTexture);
+                    //$$ if (oldGpuTexture != null) oldGpuTexture.close();
+                    //$$ NativeImage oldImage = REGISTERED_IMAGES.put(identifier, closableImage);
+                    //$$ if (oldImage != null) oldImage.close();
+                    //#else
                     Minecraft.getInstance().getTextureManager().release(identifier);
 
                     DynamicTexture closableBackedTexture = new DynamicTexture(
@@ -517,6 +561,7 @@ public abstract class ETFUtils2 {
                             //#endif
                             closableImage);
                     Minecraft.getInstance().getTextureManager().register(identifier, closableBackedTexture);
+                    //#endif
                 } catch (Exception e) {
                     logError("registering native image failed (inner): " + e);
                 }
