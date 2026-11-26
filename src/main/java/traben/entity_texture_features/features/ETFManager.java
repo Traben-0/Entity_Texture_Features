@@ -37,7 +37,7 @@ public class ETFManager {
     private static final ETFTexture ETF_ERROR_TEXTURE = getErrorETFTexture();
     private static ETFManager instance;
     public final Set<String> EMISSIVE_SUFFIX_LIST = new HashSet<>();
-    public final ETFLruCache<UUID, ETFPlayerTexture> PLAYER_TEXTURE_MAP = new ETFLruCache<>();
+    public final ETFLruCache<UUID, @Nullable ETFPlayerTexture> PLAYER_TEXTURE_MAP = new ETFLruCache<>();
     public final ArrayList<String> KNOWN_RESOURCEPACK_ORDER = new ArrayList<>();
     public final Set<EntityType<?>> ENTITY_TYPE_IGNORE_PARTICLES = new HashSet<>();
     // this is a cache of all known ETFTexture versions of any existing resource-pack texture, used to prevent remaking objects

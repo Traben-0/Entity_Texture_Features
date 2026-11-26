@@ -1,3 +1,6 @@
+[??]
+- fixed a skin feature tool crash
+
 [7.2.7]
 - fixed the enchanted skin pixels feature not working properly in 1.21.9+
 - improved memory usage for 1.21.9+

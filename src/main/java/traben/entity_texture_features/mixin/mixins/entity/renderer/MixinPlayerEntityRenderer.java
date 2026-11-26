@@ -89,7 +89,7 @@ public abstract class MixinPlayerEntityRenderer<AvatarlikeEntity extends Avatar 
             at = @At(value = "TAIL"))
     private void etf$renderHandFeatures(final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final int i, final ResourceLocation resourceLocation, final ModelPart modelPart, final boolean bl, final CallbackInfo ci) {
         for (var skin : ETFManager.getInstance().PLAYER_TEXTURE_MAP.values()) { // todo streamline this: player texture rework
-            if (skin.getOriginal().equals(resourceLocation)) {
+            if (skin != null && resourceLocation.equals(skin.getOriginal())) {
                 var emissive = skin.getBaseTextureEmissiveIdentifierOrNullForNone();
                 if (emissive != null) {
                     ETFUtils2.submitEmissiveModelPart(poseStack, submitNodeCollector, modelPart, emissive);
