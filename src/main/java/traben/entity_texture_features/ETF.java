@@ -177,8 +177,7 @@ public class ETF {
     @Nullable
     public static String getBiomeString(Level world, BlockPos pos) {
         if (world == null || pos == null) return null;
-        // 1.19 & 1.18.2 variation
-        return world.getBiome(pos).unwrapKey().toString().split(" / ")[1].replaceAll("[^\\da-zA-Z_:-]", "");
+        return world.getBiome(pos).unwrapKey().map(key -> key.location().toString()).orElse(null);
     }
 
     @NotNull

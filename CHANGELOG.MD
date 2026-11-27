@@ -4,6 +4,7 @@
 - fixed a memory leak with amendments skull piles
 - fixed the skin transparency settings breaking old 64x32 "Notch" format skin transparency
 - improved player skin feature loading
+- fixed the `biomes` property not matching datapack biomes with nested ids e.g. `mypack:forest/redwood`
 
 
 [7.2.7]
