@@ -4,6 +4,7 @@
 - fixed a memory leak with amendments skull piles
 - fixed the skin transparency settings breaking old 64x32 "Notch" format skin transparency
 - improved player skin feature loading
+- fixed random & emissive paintings in 1.21.9+
 - fixed the `biomes` property not matching datapack biomes with nested ids e.g. `mypack:forest/redwood`
 - fixed player skin features sometimes using another player's skin features in 1.21.9+
 - fixed the entity render layer override setting not working in 1.21.9 - 26.1

@@ -19,6 +19,8 @@ import net.minecraft.world.entity.decoration.PaintingVariant;
 //#if MC >= 12109
 import net.minecraft.client.renderer.state.CameraRenderState;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 //#endif
 
@@ -84,11 +86,19 @@ public abstract class MixinPaintingEntityRenderer extends EntityRenderer<Paintin
 
 
     //#if MC >= 12109
-    @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/PaintingRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+    // wraps vanilla's painting submit, so that vanilla is skipped when ETF draws the painting itself
+    @WrapOperation(method = "submit(Lnet/minecraft/client/renderer/entity/state/PaintingRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/PaintingRenderer;renderPainting(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/RenderType;[IIILnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V"))
-    private void etf$getSprites(final PaintingRenderState paintingRenderState, final PoseStack matrixStack, final SubmitNodeCollector submitNodeCollector, final CameraRenderState cameraRenderState, final CallbackInfo ci,
-                                @Local(ordinal = 0) TextureAtlasSprite paintingSprite, @Local(ordinal = 1) TextureAtlasSprite backSprite
-                                ) {
+    private void wrapRenderPainting(final PaintingRenderer instance, final PoseStack matrixStack, final SubmitNodeCollector submitNodeCollector, final RenderType renderType, final int[] lightCoords, final int width, final int height, final TextureAtlasSprite paintingSprite, final TextureAtlasSprite backSprite, final Operation<Void> original,
+                                @Local(argsOnly = true) PaintingRenderState paintingRenderState
+    ) {
+        if (!trySubmit(paintingRenderState, matrixStack, submitNodeCollector, paintingSprite, backSprite)) {
+            original.call(instance, matrixStack, submitNodeCollector, renderType, lightCoords, width, height, paintingSprite, backSprite);
+        }
+    }
+
+    @Unique
+    private boolean trySubmit(final PaintingRenderState paintingRenderState, final PoseStack matrixStack, final SubmitNodeCollector submitNodeCollector, final TextureAtlasSprite paintingSprite, final TextureAtlasSprite backSprite) {
     //#elseif MC >= 12103
     //$$ @Inject(method = "render(Lnet/minecraft/client/renderer/entity/state/PaintingRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
     //$$     at = @At(value = "HEAD"), cancellable = true)
@@ -106,9 +116,11 @@ public abstract class MixinPaintingEntityRenderer extends EntityRenderer<Paintin
                 //$$ ETFEntityRenderState.forEntity((ETFEntity) paintingEntity);
                 //#endif
 
-        //#if MC >= 12103
-        if(!(etfEntity != null && etfEntity.entity() instanceof Painting paintingEntity)) return;
-        float f = paintingRenderState.direction.get2DDataValue() * 90;
+        //#if MC >= 12109
+        if(!(etfEntity != null && etfEntity.entity() instanceof Painting paintingEntity)) return false;
+        //#elseif MC >= 12103
+        //$$ if(!(etfEntity != null && etfEntity.entity() instanceof Painting paintingEntity)) return;
+        //$$ float f = paintingRenderState.direction.get2DDataValue() * 90;
         //#endif
 
         try {
@@ -199,14 +211,14 @@ public abstract class MixinPaintingEntityRenderer extends EntityRenderer<Paintin
 
                 if (etf$Sprite.isEmissive()) {
                     submitNodeCollector.submitCustomGeometry(matrixStack, typeE, (pose, vertexConsumer) ->
-                            etf$renderETFPaintingFront(pose, vertexConsumer, paintingEntity, width, height, etf$Sprite.getSpriteVariant(), true));
+                            etf$renderETFPaintingFront(pose, vertexConsumer, paintingEntity, width, height, etf$Sprite.getEmissive(), true));
                 }
 
                 if (etf$BackSprite.isEmissive()) {
                     submitNodeCollector.submitCustomGeometry(matrixStack, backE, (pose, vertexConsumer) ->
-                            etf$renderETFPaintingFront(pose, vertexConsumer, paintingEntity, width, height, etf$BackSprite.getSpriteVariant(), true));
+                            etf$renderETFPaintingBack(pose, vertexConsumer, paintingEntity, width, height, etf$BackSprite.getEmissive(), true));
                 }
-
+                return true;
                 //#else
                 //$$ etf$renderETFPainting(matrixStack.last(),
                 //$$         vertexConsumerProvider,
@@ -229,7 +241,9 @@ public abstract class MixinPaintingEntityRenderer extends EntityRenderer<Paintin
         } catch (Exception e) {
             //ETFUtils2.logError("painting failed at "+paintingEntity.getBlockPos().toShortString());
         }
-
+        //#if MC >= 12109
+        return false;
+        //#endif
     }
     //#if MC < 12109
     //$$ @Unique
