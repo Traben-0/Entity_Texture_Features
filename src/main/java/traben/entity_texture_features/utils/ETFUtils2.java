@@ -24,7 +24,14 @@ import traben.entity_texture_features.features.texture_handlers.ETFTexture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.StringReader;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -352,11 +359,26 @@ public abstract class ETFUtils2 {
         return ETFManager.getInstance().KNOWN_RESOURCEPACK_ORDER.indexOf(pack1) >= ETFManager.getInstance().KNOWN_RESOURCEPACK_ORDER.indexOf(pack2) ? pack1 : pack2;
     }
 
+    public static void loadProperties(Properties properties, InputStream in) throws IOException {
+        byte[] bytes = in.readAllBytes();
+        String text;
+        try {
+            text = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
+        } catch (CharacterCodingException e) {
+            // not valid UTF-8, legacy ISO-8859-1 file
+            properties.load(new ByteArrayInputStream(bytes));
+            return;
+        }
+        // strip a UTF-8 byte order mark, otherwise it becomes part of the first key
+        if (!text.isEmpty() && text.charAt(0) == 0xFEFF) text = text.substring(1);
+        properties.load(new StringReader(text));
+    }
+
     @Nullable
     public static Properties readAndReturnPropertiesElseNull(ResourceLocation path) {
         Properties props = new Properties();
         try (InputStream in = Minecraft.getInstance().getResourceManager().getResource(path).get().open()) {
-            props.load(in);
+            loadProperties(props, in);
             return props;
         } catch (Exception e) {
             return null;
@@ -372,7 +394,7 @@ public abstract class ETFUtils2 {
                 if (resource == null) continue;
                 try (InputStream in = resource.open()) {
                     Properties prop = new Properties();
-                    prop.load(in);
+                    loadProperties(prop, in);
                     if (!prop.isEmpty()) {
                         props.add(prop);
                     }

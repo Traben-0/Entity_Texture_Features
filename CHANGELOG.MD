@@ -5,6 +5,7 @@
 - fixed the skin transparency settings breaking old 64x32 "Notch" format skin transparency
 - improved player skin feature loading
 - fixed random & emissive paintings in 1.21.9+
+- fixed non-english text in .properties files 
 - fixed the `name` property breaking with color formatting
 - fixed the `biomes` property not matching datapack biomes with nested ids e.g. `mypack:forest/redwood`
 - fixed player skin features sometimes using another player's skin features in 1.21.9+
