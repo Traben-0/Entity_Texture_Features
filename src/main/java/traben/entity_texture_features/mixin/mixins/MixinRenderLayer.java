@@ -32,7 +32,7 @@ public abstract class MixinRenderLayer {
                     "entityNoOutline",
                     "entitySmoothCutout",
                     "entityTranslucent(Lnet/minecraft/resources/ResourceLocation;Z)Lnet/minecraft/client/renderer/RenderType;",
-                    //#if MC < 12103
+                    //#if MC < 12103 || MC >= 26.4
                     //$$ "entityTranslucentCull",
                     //#endif
                     "entityTranslucentEmissive(Lnet/minecraft/resources/ResourceLocation;Z)Lnet/minecraft/client/renderer/RenderType;",

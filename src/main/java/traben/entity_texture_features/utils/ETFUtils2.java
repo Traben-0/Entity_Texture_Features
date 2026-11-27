@@ -224,7 +224,10 @@ public abstract class ETFUtils2 {
                             RenderType
                             //#endif
                                     .beaconBeam(emissive, true) :
-                            //#if MC < 12103
+                            //#if MC >= 26.4
+                            //$$     ETFState.shouldEmissiveUseCullingLayer() ?
+                            //$$         net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentCull(emissive) :
+                            //#elseif MC < 12103
                             //$$     ETFState.shouldEmissiveUseCullingLayer() ?
                             //$$         RenderType.entityTranslucentCull(emissive) :
                             //#endif

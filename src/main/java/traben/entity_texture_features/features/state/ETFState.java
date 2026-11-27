@@ -215,17 +215,18 @@ public abstract class ETFState {
                                         //#endif
                                         .entityTranslucent(texture.get());
                         case TRANSLUCENT_CULL ->
-                            //#if MC >= 12103
-
+                            //#if MC >= 26.4
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentCull(texture.get());
+                            //#elseif MC >= 12103
                             //#if MC>= 12111
                             //$$ net.minecraft.client.renderer.rendertype.RenderTypes
                             //#else
                                 RenderType
-                                        //#endif
+                            //#endif
                                         .entityTranslucent(texture.get());
-                        //#else
-                        //$$     RenderType.entityTranslucentCull(texture.get());
-                        //#endif
+                            //#else
+                            //$$ RenderType.entityTranslucentCull(texture.get());
+                            //#endif
                         case END ->
                             //#if MC>= 12111
                             //$$ net.minecraft.client.renderer.rendertype.RenderTypes
@@ -272,7 +273,7 @@ public abstract class ETFState {
         return false;
     }
 
-    //#if MC < 12103
+    //#if MC < 12103 || MC >= 26.4
     //$$ public static boolean shouldEmissiveUseCullingLayer() {
     //$$     var currentEntity = state();
     //$$     if (currentEntity != null) {
