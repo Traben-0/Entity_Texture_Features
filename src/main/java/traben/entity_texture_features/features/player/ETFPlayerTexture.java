@@ -19,8 +19,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import traben.entity_texture_features.ETFException;
 
@@ -38,10 +43,10 @@ import net.minecraft.client.renderer.texture.SkinTextureDownloader;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import org.jetbrains.annotations.NotNull;
 
-import java.io.IOException;
 import java.nio.file.Path;
 //#else
 //$$ import net.minecraft.client.renderer.texture.HttpTexture;
+//$$ import java.io.File;
 //#endif
 
 @SuppressWarnings("EnhancedSwitchMigration")
@@ -111,52 +116,87 @@ public class ETFPlayerTexture {
         //#endif
     }
 
-    public ETFPlayerTexture(ETFPlayerEntity player, ResourceLocation rendererGivenSkin) {
-        //initiate texture download as we need unprocessed texture from the skin server
+    // Needs to be called on the render thread
+    public ETFPlayerTexture(ETFPlayerEntity player, ResourceLocation rendererGivenSkin, NativeImage loadedSkin) {
         this.player = player;
         this.normalVanillaSkinIdentifier = rendererGivenSkin;
         this.mapKey = new Key(player.etf$getUuid(), rendererGivenSkin);
+        this.originalSkin = loadedSkin;
 
-        if (player instanceof Player) {
-            //normal player entity
-            checkTexture(false);
-        } else {
-            //create a player texture for a player head block
-            //this can have a historic skin and thus should not be driven by the actual players uuid
-            //use the historic skin resource and ensure we do not bother to load a current skin for the player
-            try {
-
-                //#if MC < 12104
-                //$$ HttpTexture skin =
-                //#if MC >= 12002
-                //$$         (HttpTexture) Minecraft.getInstance().getSkinManager().skinTextures.textureManager.getTexture(rendererGivenSkin, null);
-                //#else
-                //$$         (HttpTexture) Minecraft.getInstance().getSkinManager().textureManager.getTexture(rendererGivenSkin, null);
-                //#endif
-                //$$ assert skin.file != null;
-                //$$ FileInputStream fileInputStream = new FileInputStream(skin.file);
-                //$$ NativeImage vanilla = NativeImage.read(fileInputStream);
-                //$$ //System.out.println((vanilla != null) +" skin");
-                //$$ fileInputStream.close();
-                //$$ originalSkin = ETFUtils2.emptyNativeImage(64, 64);
-                //$$ originalSkin.copyFrom(vanilla);
-                //$$ vanilla.close();
-                //#else
-                NativeImage vanilla = getSkinOfPlayer(player, rendererGivenSkin);
-
-                originalSkin = ETFUtils2.emptyNativeImage(64, 64);
-                originalSkin.copyFrom(vanilla);
-                vanilla.close();
-                //#endif
-
-                checkTexture(true);
-            } catch (Exception e) {
-                skinFailed("player head block failure");
-            }
+        if (player instanceof Player
+                && Minecraft.getInstance().player != null
+                && player.etf$getUuid().equals(Minecraft.getInstance().player.getUUID())) {
+            clientPlayerOriginalSkinImageForTool = originalSkin;
         }
+        checkTexture();
     }
 
-    private static final ETFException TRY_AGAIN_LATER = new ETFException("try again later");
+    public static final ETFException TRY_AGAIN_LATER = new ETFException("try again later");
+
+    private static final ExecutorService SKIN_LOAD_EXECUTOR = Executors.newFixedThreadPool(2, runnable -> {
+        Thread thread = new Thread(runnable, "ETF skin loader");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    // Call from render thread, may offload to another
+    public static CompletableFuture<NativeImage> loadSkinAsync(ETFPlayerEntity player, ResourceLocation rendererGivenSkin) throws Exception {
+        final boolean isPlayer = player instanceof Player;
+        //#if MC < 12104
+        //$$ HttpTexture skin =
+        //#if MC >= 12002
+        //$$         (HttpTexture) Minecraft.getInstance().getSkinManager().skinTextures.textureManager.getTexture(rendererGivenSkin, null);
+        //#else
+        //$$         (HttpTexture) Minecraft.getInstance().getSkinManager().textureManager.getTexture(rendererGivenSkin, null);
+        //#endif
+        //$$ File file = Objects.requireNonNull(skin.file);
+        //$$ return CompletableFuture.supplyAsync(() -> {
+        //$$     try (FileInputStream fileInputStream = new FileInputStream(file)) {
+        //$$         return NativeImage.read(fileInputStream);
+        //$$     } catch (IOException e) {
+        //$$         throw new CompletionException(e);
+        //$$     }
+        //$$ }, SKIN_LOAD_EXECUTOR).handleAsync((img, error) -> {
+        //$$     if (error != null) throw error instanceof CompletionException completion ? completion : new CompletionException(error);
+        //$$     remappingETFSkin = true;
+        //$$     try {
+        //$$         return skin.processLegacySkin(img);
+        //$$     } finally {
+        //$$         remappingETFSkin = false;
+        //$$     }
+        //$$ }, Minecraft.getInstance());
+        //#else
+        if (player instanceof AbstractClientPlayer abstractClientPlayer) {
+            NativeImage fromRenderer = tryLoadSkinFromRendererIfProfileTextureIdDiffers(abstractClientPlayer, rendererGivenSkin);
+            if (fromRenderer != null) return CompletableFuture.completedFuture(fromRenderer);
+        }
+
+        final SkinSource source = getSkinSourceOfPlayer(player);
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return source.download();
+            } catch (IOException e) {
+                throw new CompletionException(e);
+            }
+        }, SKIN_LOAD_EXECUTOR).handleAsync((img, error) -> {
+            if (error == null) return img;
+            Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+            if (cause instanceof IOException) {
+                // skin changer mods may register a skin that was never downloaded to the skin cache folder
+                NativeImage copy = getRendererSkinCopyElseNull(rendererGivenSkin);
+                if (copy != null) return copy;
+            }
+            throw cause instanceof CompletionException completion ? completion : new CompletionException(cause);
+        }, Minecraft.getInstance()).thenApply(img -> {
+            remappingETFSkin = true;
+            try {
+                return SkinTextureDownloader.processLegacySkin(img, "ETF pre test, skin check");
+            } finally {
+                remappingETFSkin = false;
+            }
+        });
+        //#endif
+    }
 
     //#if MC >= 12104
 
@@ -164,7 +204,7 @@ public class ETFPlayerTexture {
      * ResourceLocation the skin manager associates with this profile (may lag behind the texture the renderer bound).
      * Used to detect mismatches so we sample pixels from the renderer texture for ETF markers (e.g. async skin updates).
      */
-    private static @Nullable ResourceLocation etf$profileSkinTextureLocation(GameProfile gameProfile) {
+    private static @Nullable ResourceLocation profileSkinTextureLocation(GameProfile gameProfile) {
         //#if MC >= 12109
         return Minecraft.getInstance().getSkinManager().get(gameProfile).getNow(Optional.empty())
                 .map(playerSkin -> playerSkin.body().texturePath())
@@ -175,39 +215,70 @@ public class ETFPlayerTexture {
     }
 
     /**
-     * If {@link #normalVanillaSkinIdentifier} differs from the profile's skin id, copies GPU pixels from the renderer
-     * id into {@link #originalSkin}. Vanilla can show the correct skin while {@link #getSkinOfPlayer} still resolves
-     * an older cache path.
+     * If the renderer's skin id differs from the profile's skin id, copies the pixels of the renderer's skin texture.
+     * Vanilla can show the correct skin while {@link #getSkinSourceOfPlayer} still resolves an older cache path.
      *
-     * @return true if {@code originalSkin} was filled from the renderer texture
+     * @return a copy of the renderer's skin texture, or null if the ids match or it could not be read
      */
-    private boolean etf$tryLoadOriginalSkinFromRendererIfProfileTextureIdDiffers(AbstractClientPlayer abstractClientPlayer) {
-        ResourceLocation rendererSkin = this.normalVanillaSkinIdentifier;
+    private static @Nullable NativeImage tryLoadSkinFromRendererIfProfileTextureIdDiffers(AbstractClientPlayer abstractClientPlayer, @Nullable ResourceLocation rendererSkin) {
         if (rendererSkin == null) {
-            return false;
+            return null;
         }
-        ResourceLocation profileSkin = etf$profileSkinTextureLocation(abstractClientPlayer.getGameProfile());
+        ResourceLocation profileSkin = profileSkinTextureLocation(abstractClientPlayer.getGameProfile());
         if (profileSkin == null || profileSkin.equals(rendererSkin)) {
-            return false;
+            return null;
         }
         NativeImage fromRenderer = ETFUtils2.getNativeImageElseNull(rendererSkin);
-        if (fromRenderer == null) {
-            return false;
-        }
-        try {
-            if (fromRenderer.getWidth() >= 64 && fromRenderer.getHeight() >= 64) {
-                this.originalSkin = new NativeImage(fromRenderer.getWidth(), fromRenderer.getHeight(), false);
-                this.originalSkin.copyFrom(fromRenderer);
-                return true;
+        try (fromRenderer) {
+            if (fromRenderer == null) {
+                return null;
             }
-            return false;
-        } finally {
-            fromRenderer.close();
+            if (fromRenderer.getWidth() >= 64 && (fromRenderer.getHeight() >= 64 || fromRenderer.getHeight() == 32)) {
+                NativeImage copy = new NativeImage(fromRenderer.getWidth(), fromRenderer.getHeight(), false);
+                copy.copyFrom(fromRenderer);
+                return copy;
+            }
+            return null;
         }
     }
 
+    /**
+     * Where a skin is cached and where to download it from. {@link #download()} blocks on file and network IO, so it
+     * must not run on the render thread.
+     */
+    private record SkinSource(Path path, String url) {
+        NativeImage download() throws IOException {
+            //#if MC >= 12109
+            return downloader.downloadSkin(path, url);
+            //#else
+            //$$ return SkinTextureDownloader.downloadSkin(path, url);
+            //#endif
+        }
+    }
+
+    private static @Nullable NativeImage getRendererSkinCopyElseNull(@Nullable ResourceLocation rendererGivenSkin) {
+        if (rendererGivenSkin == null) return null;
+        //#if MC > 26.4
+        //$$ check this now that skin changer mods are probably updated
+        //#elseif MC >= 26.4
+        //$$ //TODO Bruh moment
+        //$$ // Unless they passed this through vanilla's registerTextureInManager(), ETF won't know it...
+        //$$ // RIP skin changer mods for now probably
+        //$$ return ETFUtils2.getRegisteredNativeImageCopyElseNull(rendererGivenSkin);
+        //#else
+        var texture = Minecraft.getInstance().getTextureManager().getTexture(rendererGivenSkin);
+        if (texture instanceof DynamicTexture dynamicTexture) {
+            NativeImage px = Objects.requireNonNull(dynamicTexture.getPixels());
+            NativeImage copy = new NativeImage(px.getWidth(), px.getHeight(), false);
+            copy.copyFrom(px);
+            return copy;
+        }
+        return null;
+        //#endif
+    }
+
     //mostly a copy of new skin downloading code, except we want to grab the nativeImage of the skin itself without any edits
-    public static @NotNull NativeImage getSkinOfPlayer(final ETFPlayerEntity clientPlayer, @Nullable ResourceLocation rendererGivenSkin) throws Exception {
+    private static @NotNull SkinSource getSkinSourceOfPlayer(final ETFPlayerEntity clientPlayer) throws Exception {
 
         String url;
         GameProfile gameProfile;
@@ -269,36 +340,9 @@ public class ETFPlayerTexture {
         //$$ String string = Hashing.sha1().hashUnencodedChars(minecraftProfileTexture.getHash()).toString();
         //#endif
 
-        try {
-            Path path = Minecraft.getInstance().getSkinManager().skinTextures.
-                    root.resolve(string.length() > 2 ? string.substring(0, 2) : "xx").resolve(string);
-            //#if MC >= 12109
-            return downloader.downloadSkin(path, url);
-            //#else
-            //$$ return SkinTextureDownloader.downloadSkin(path, url);
-            //#endif
-        } catch (IOException e) {
-            if (rendererGivenSkin != null) {
-                //#if MC > 26.4
-                //$$ check this now that skin changer mods are probably updated
-                //#elseif MC >= 26.4
-                //$$ //TODO Bruh moment
-                //$$ // Unless they passed this through vanilla's registerTextureInManager(), ETF won't know it...
-                //$$ // RIP skin changer mods for now probably
-                //$$ NativeImage copy = ETFUtils2.getRegisteredNativeImageCopyElseNull(rendererGivenSkin);
-                //$$ if (copy != null) return copy;
-                //#else
-                var texture = Minecraft.getInstance().getTextureManager().getTexture(rendererGivenSkin);
-                if (texture instanceof DynamicTexture dynamicTexture) {
-                    NativeImage px = Objects.requireNonNull(dynamicTexture.getPixels());
-                    NativeImage copy = new NativeImage(px.getWidth(), px.getHeight(), false);
-                    copy.copyFrom(px);
-                    return copy;
-                }
-                //#endif
-            }
-            throw e;
-        }
+        Path path = Minecraft.getInstance().getSkinManager().skinTextures.
+                root.resolve(string.length() > 2 ? string.substring(0, 2) : "xx").resolve(string);
+        return new SkinSource(path, url);
     }
     //#endif
 
@@ -601,51 +645,10 @@ public class ETFPlayerTexture {
         }
     }
 
-    public void checkTexture(boolean skipSkinLoad) {
-        if (!skipSkinLoad) {
-            try {
-                //#if MC < 12104
-                //$$ HttpTexture skin =
-                //#if MC >= 12002
-                //$$         (HttpTexture) Minecraft.getInstance().getSkinManager().skinTextures.textureManager.getTexture(normalVanillaSkinIdentifier, null);
-                //#else
-                //$$         (HttpTexture) Minecraft.getInstance().getSkinManager().textureManager.getTexture(normalVanillaSkinIdentifier, null);
-                //#endif
-                //$$ assert skin.file != null;
-                //$$ FileInputStream fileInputStream = new FileInputStream(skin.file);
-                //$$
-                //$$ NativeImage img = NativeImage.read(fileInputStream);
-                //$$ remappingETFSkin = true;
-                //$$ originalSkin = skin.processLegacySkin(img);
-                //$$ remappingETFSkin = false;
-                //$$ fileInputStream.close();
-                //#else
-
-                boolean loadedFromRendererMismatch = player instanceof AbstractClientPlayer abstractClientPlayer
-                        && etf$tryLoadOriginalSkinFromRendererIfProfileTextureIdDiffers(abstractClientPlayer);
-                if (!loadedFromRendererMismatch) {
-                    NativeImage img = getSkinOfPlayer(player, normalVanillaSkinIdentifier);
-                    remappingETFSkin = true;
-                    originalSkin = SkinTextureDownloader.processLegacySkin(img, "ETF pre test, skin check");
-                    remappingETFSkin = false;
-                }
-                //#endif
-
-                if (Minecraft.getInstance().player != null && player.etf$getUuid().equals(Minecraft.getInstance().player.getUUID())) {
-                    clientPlayerOriginalSkinImageForTool = originalSkin;
-                }
-
-            } catch (ETFException e) {
-                if (e == TRY_AGAIN_LATER) {
-                    skinFailed(null, true);
-                } else {
-                    skinFailed("skin pre load failure: " + e.getMessage());
-                }
-                return;
-            } catch (Exception e) {
-                skinFailed("skin pre load failure: " + e.getMessage());
-                return;
-            }
+    public void checkTexture() {
+        if (originalSkin == null) {
+            skinFailed("null skin");
+            return;
         }
 
         String textureName = mapKey.textureName();
@@ -1089,7 +1092,7 @@ public class ETFPlayerTexture {
         this.noseType = ETFConfigScreenSkinTool.NoseType.NONE;
 
         this.originalSkin = image;
-        checkTexture(true);
+        checkTexture();
 
         if (etfTextureOfFinalBaseSkin != null)
             etfTextureOfFinalBaseSkin.setGUIBlink();

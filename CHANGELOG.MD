@@ -3,6 +3,7 @@
 - fixed crash with older skin shuffle versions e.g. 1.21.1 (just the crash, some functionality of skin shuffle might be broken)
 - fixed a memory leak with amendments skull piles
 - fixed the skin transparency settings breaking old 64x32 "Notch" format skin transparency
+- improved player skin feature loading
 
 
 [7.2.7]

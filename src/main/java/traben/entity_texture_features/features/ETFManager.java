@@ -18,7 +18,9 @@ import traben.entity_texture_features.utils.ETFLruCache;
 import traben.entity_texture_features.utils.ETFUtils2;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
@@ -37,6 +39,7 @@ public class ETFManager {
     private static ETFManager instance;
     public final Set<String> EMISSIVE_SUFFIX_LIST = new HashSet<>();
     public final ETFLruCache<ETFPlayerTexture.Key, @Nullable ETFPlayerTexture> PLAYER_TEXTURE_MAP = new ETFLruCache<>();
+    private final Set<ETFPlayerTexture.Key> PENDING_PLAYER_TEXTURES = new HashSet<>();
     public final ArrayList<String> KNOWN_RESOURCEPACK_ORDER = new ArrayList<>();
     public final Set<EntityType<?>> ENTITY_TYPE_IGNORE_PARTICLES = new HashSet<>();
     // this is a cache of all known ETFTexture versions of any existing resource-pack texture, used to prevent remaking objects
@@ -301,6 +304,7 @@ public class ETFManager {
 
     public void removePlayerTextures(UUID uuid) {
         PLAYER_TEXTURE_MAP.keySet().removeIf(key -> key.uuid().equals(uuid));
+        PENDING_PLAYER_TEXTURES.removeIf(key -> key.uuid().equals(uuid));
     }
 
     @Nullable
@@ -324,23 +328,60 @@ public class ETFManager {
             var key = new ETFPlayerTexture.Key(uuid, rendererGivenSkin);
 
             if (PLAYER_TEXTURE_MAP.containsKey(key)) {
-                ETFPlayerTexture possibleSkin = PLAYER_TEXTURE_MAP.get(key);
-                return possibleSkin == null || possibleSkin.player == null ? null : possibleSkin;
+                return getUsablePlayerTexture(key);
             }
-            PLAYER_TEXTURE_MAP.put(key, null); // incase of crash
-            ETFPlayerTexture etfPlayerTexture = new ETFPlayerTexture(player, rendererGivenSkin);
+
+            // the skin file is read / downloaded off the render thread, vanilla rendering is used until it is ready
+            PLAYER_TEXTURE_MAP.put(key, null);
+            final CompletableFuture<NativeImage> skinLoad;
+            try {
+                skinLoad = ETFPlayerTexture.loadSkinAsync(player, rendererGivenSkin);
+            } catch (Exception e) {
+                // try again next frame if the skin manager just hasn't resolved this skin yet, otherwise leave it vanilla
+                if (e == ETFPlayerTexture.TRY_AGAIN_LATER) PLAYER_TEXTURE_MAP.remove(key);
+                return null;
+            }
+            PENDING_PLAYER_TEXTURES.add(key);
+            // texture registration must happen on the render thread
+            skinLoad.whenCompleteAsync((skin, error) -> finishPlayerTexture(key, player, rendererGivenSkin, skin), Minecraft.getInstance());
+            return getUsablePlayerTexture(key);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private ETFPlayerTexture getUsablePlayerTexture(ETFPlayerTexture.Key key) {
+        ETFPlayerTexture possibleSkin = PLAYER_TEXTURE_MAP.get(key);
+        return possibleSkin == null || possibleSkin.player == null ? null : possibleSkin;
+    }
+
+    // Render thread
+    private void finishPlayerTexture(ETFPlayerTexture.Key key, ETFPlayerEntity player, ResourceLocation rendererGivenSkin, @Nullable NativeImage skin) {
+        // drop the result if it is no longer wanted: player left, cache evicted, or resources were reloaded
+        if (!PENDING_PLAYER_TEXTURES.remove(key) || instance != this || !PLAYER_TEXTURE_MAP.containsKey(key)) {
+            if (skin != null) skin.close();
+            return;
+        }
+        // failed to load, stays vanilla
+        if (skin == null) return;
+        // something else (e.g. the skin tool) has set this texture meanwhile
+        if (PLAYER_TEXTURE_MAP.get(key) != null) {
+            skin.close();
+            return;
+        }
+        try {
+            ETFPlayerTexture etfPlayerTexture = new ETFPlayerTexture(player, rendererGivenSkin, skin);
             var set = PLAYER_TEXTURE_MAP.get(key);
             if (set != null) {
                 if (set.shouldRetryOnFail) { // todo tech debt, need to rewrite this whole player skin system
                     PLAYER_TEXTURE_MAP.remove(key);
-                    return null;
                 }
-                return set;
+                return;
             }
             PLAYER_TEXTURE_MAP.put(key, etfPlayerTexture);
-            return etfPlayerTexture;
         } catch (Exception e) {
-            return null;
+            PLAYER_TEXTURE_MAP.put(key, null);
         }
     }
 
