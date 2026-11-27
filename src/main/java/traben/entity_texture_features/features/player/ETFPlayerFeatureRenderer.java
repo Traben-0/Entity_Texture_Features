@@ -253,7 +253,14 @@ public class ETFPlayerFeatureRenderer<T extends AvatarRenderState, M extends Pla
         if (ETF.config().getConfig().skinFeaturesEnabled && skinHolder != null) {
             ETFState.pushRenderLayerModifyState(false);
 
-            ETFPlayerTexture playerTexture = skinHolder.etf$getETFPlayerTexture();
+            //#if MC >= 12103
+            // read from the render state being drawn, the renderer only remembers the last player it got a texture for
+            ETFPlayerTexture playerTexture = entityRenderState instanceof ETFPlayerSkinHolder stateHolder
+                    ? stateHolder.etf$getETFPlayerTexture()
+                    : skinHolder.etf$getETFPlayerTexture();
+            //#else
+            //$$ ETFPlayerTexture playerTexture = skinHolder.etf$getETFPlayerTexture();
+            //#endif
             if (playerTexture != null && playerTexture.hasFeatures) {
 
                 renderFeatures(matrices, submit,

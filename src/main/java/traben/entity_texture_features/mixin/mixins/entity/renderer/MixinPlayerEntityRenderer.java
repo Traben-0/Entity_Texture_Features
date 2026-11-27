@@ -217,8 +217,8 @@ public abstract class MixinPlayerEntityRenderer<AvatarlikeEntity extends Avatar 
     //$$ private void etf$getTexture(AbstractClientPlayer player, CallbackInfoReturnable<ResourceLocation> cir) {
     //$$     var state = ETFEntityRenderState.forEntity((ETFPlayerEntity) player);
     //#endif
-        if (ETF.config().getConfig().skinFeaturesEnabled) {
-            if (state == null || !state.isPlayer()) return;
+        etf$ETFPlayerTexture = null;
+        if (ETF.config().getConfig().skinFeaturesEnabled && state != null && state.isPlayer()) {
             //#if MC >= 1.21.3
             var player = (ETFPlayerEntity) state.entity();
             //#endif
@@ -229,9 +229,10 @@ public abstract class MixinPlayerEntityRenderer<AvatarlikeEntity extends Avatar 
                     cir.setReturnValue(texture);
                 }
             }
-        } else {
-            etf$ETFPlayerTexture = null;
         }
+        //#if MC >= 12103
+        ((ETFPlayerSkinHolder) playerRenderState).etf$setETFPlayerTexture(etf$ETFPlayerTexture);
+        //#endif
     }
 
     @Override
