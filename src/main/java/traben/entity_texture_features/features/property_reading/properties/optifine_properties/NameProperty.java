@@ -13,12 +13,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentContents;
-//#if MC >= 12004
-import net.minecraft.network.chat.contents.PlainTextContents;
-//#else
-//$$ import net.minecraft.network.chat.contents.LiteralContents;
-//#endif
 import net.minecraft.world.entity.player.Player;
 
 public class NameProperty extends StringArrayOrRegexProperty {
@@ -80,16 +74,7 @@ public class NameProperty extends StringArrayOrRegexProperty {
         if (etfEntity != null && etfEntity.hasCustomName()) {
             Component entityNameText = etfEntity.customName();
             if (entityNameText != null) {
-                ComponentContents content = entityNameText.getContents();
-                //#if MC >= 12004
-                if (content instanceof PlainTextContents.LiteralContents literal) {
-                //#else
-                    //$$ if (content instanceof LiteralContents literal) {
-                //#endif
-                    return literal.text();
-                } else {
-                    return entityNameText.getString();
-                }
+                return entityNameText.getString();
             }
         }
         return null;
