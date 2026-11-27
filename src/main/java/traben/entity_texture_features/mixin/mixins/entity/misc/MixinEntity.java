@@ -25,6 +25,7 @@ import org.spongepowered.asm.mixin.Unique;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.features.state.ETFState;
 import traben.entity_texture_features.utils.ETFEntity;
+import traben.entity_texture_features.utils.ETFUtils2;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -147,13 +148,26 @@ public abstract class MixinEntity implements ETFEntity {
     private CompoundTag etf$cachedNbt = null;
     @Unique
     private long etf$cachedNbtTime = Long.MIN_VALUE;
+    @Unique
+    private long etf$cachedNbtExpiry = Long.MIN_VALUE;
+    @Unique
+    private static final java.util.Set<EntityType<?>> NBT_FAILURE_LOGGED = new java.util.HashSet<>();
 
     @Unique
     private CompoundTag etf$getNbtThisTick() {
         long time = level().getGameTime();
-        if (etf$cachedNbt == null || etf$cachedNbtTime != time) {
-            etf$cachedNbt = etf$computeNbt();
+        if (etf$cachedNbt == null || time < etf$cachedNbtTime || time >= etf$cachedNbtExpiry) {
             etf$cachedNbtTime = time;
+            try {
+                etf$cachedNbt = etf$computeNbt();
+                etf$cachedNbtExpiry = time + 1;
+            } catch (Exception e) {
+                etf$cachedNbt = INTENTIONAL_FAILURE;
+                etf$cachedNbtExpiry = time + 100;
+                if (NBT_FAILURE_LOGGED.add(getType())) {
+                    ETFUtils2.logError("nbt property could not read the entity NBT of ["+EntityType.getKey(getType()) +"], nbt rules will fail for it. Further errors for this entity type will not be logged: " + e);
+                }
+            }
         }
         return etf$cachedNbt;
     }

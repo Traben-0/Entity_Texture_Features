@@ -4,6 +4,8 @@
 - fixed a memory leak with amendments skull piles
 - fixed the skin transparency settings breaking old 64x32 "Notch" format skin transparency
 - improved player skin feature loading
+- fixed nbt property list indexes e.g. `nbt.1.HandItems.0.id` not reading into the indexed element, or not working as the final instruction
+- fixed nbt property read failures being retried and logged every frame
 - fixed random & emissive paintings in 1.21.9+
 - fixed non-english text in .properties files 
 - fixed the `name` property breaking with color formatting
