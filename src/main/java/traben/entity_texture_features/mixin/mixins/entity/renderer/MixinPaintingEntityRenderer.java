@@ -77,7 +77,7 @@ public abstract class MixinPaintingEntityRenderer extends EntityRenderer<Paintin
     //$$ @Shadow protected abstract void vertex(final Matrix4f matrix4f, final Matrix3f matrix3f, final VertexConsumer vertexConsumer, final float f, final float g, final float h, final float i, final float j, final int k, final int l, final int m, final int n);
     //#endif
     @Unique
-    private static final ResourceLocation etf$BACK_SPRITE_ID = ETFUtils2.res("textures/painting/back.png");
+    private static final ResourceLocation BACK_SPRITE_ID = ETFUtils2.res("textures/painting/back.png");
 
     @SuppressWarnings("unused")
     protected MixinPaintingEntityRenderer(EntityRendererProvider.Context ctx) {
@@ -141,8 +141,8 @@ public abstract class MixinPaintingEntityRenderer extends EntityRenderer<Paintin
 
             if (aztec) ETFState.onlyRandomizeViaPropertiesFiles = false;
 
-            ETFTexture backTexture = ETFManager.getInstance().getETFTextureVariant(etf$BACK_SPRITE_ID, etfEntity);
-            ETFSprite etf$BackSprite = backTexture.getPaintingSprite(backSprite, etf$BACK_SPRITE_ID);
+            ETFTexture backTexture = ETFManager.getInstance().getETFTextureVariant(BACK_SPRITE_ID, etfEntity);
+            ETFSprite etf$BackSprite = backTexture.getPaintingSprite(backSprite, BACK_SPRITE_ID);
 
 
             if (etf$Sprite.isETFAltered || etf$Sprite.isEmissive() || etf$BackSprite.isETFAltered || etf$BackSprite.isEmissive()) {
@@ -172,36 +172,45 @@ public abstract class MixinPaintingEntityRenderer extends EntityRenderer<Paintin
                 ;
 
                 //#if MC>= 12109
+                //#if MC >= 1.21.11
+                //$$ net.minecraft.client.renderer.rendertype.RenderType type, back, typeE, backE;
+                //#else
+                RenderType type, back, typeE, backE;
+                //#endif
                 ETFState.pushRenderLayerModifyState(false);
-                var type =
-                        //#if MC>= 12111
-                        //$$ net.minecraft.client.renderer.rendertype.RenderTypes
-                        //#else
-                        RenderType
-                        //#endif
-                                .entitySolid(etf$Sprite.getSpriteVariant().atlasLocation());
-                var back =
-                        //#if MC>= 12111
-                        //$$ net.minecraft.client.renderer.rendertype.RenderTypes
-                        //#else
-                        RenderType
-                        //#endif
-                                .entitySolid(etf$BackSprite.getSpriteVariant().atlasLocation());
-                var typeE =
-                        //#if MC>= 12111
-                        //$$ net.minecraft.client.renderer.rendertype.RenderTypes
-                        //#else
-                        RenderType
-                        //#endif
-                                .entityTranslucent(etf$Sprite.getEmissive().atlasLocation());
-                var backE =
-                        //#if MC>= 12111
-                        //$$ net.minecraft.client.renderer.rendertype.RenderTypes
-                        //#else
-                        RenderType
-                        //#endif
-                                .entityTranslucent(etf$BackSprite.getEmissive().atlasLocation());
-                ETFState.popRenderLayerModifyState();
+                try {
+                    type =
+                            //#if MC>= 12111
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes
+                            //#else
+                            RenderType
+                            //#endif
+                                    .entitySolid(etf$Sprite.getSpriteVariant().atlasLocation());
+                    back =
+                            //#if MC>= 12111
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes
+                            //#else
+                            RenderType
+                            //#endif
+                                    .entitySolid(etf$BackSprite.getSpriteVariant().atlasLocation());
+                    // emissive sprites are null when not emissive, only create their render types when present
+                    typeE = !etf$Sprite.isEmissive() ? null :
+                            //#if MC>= 12111
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes
+                            //#else
+                            RenderType
+                            //#endif
+                                    .entityTranslucent(etf$Sprite.getEmissive().atlasLocation());
+                    backE = !etf$BackSprite.isEmissive() ? null :
+                            //#if MC>= 12111
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes
+                            //#else
+                            RenderType
+                            //#endif
+                                    .entityTranslucent(etf$BackSprite.getEmissive().atlasLocation());
+                } finally {
+                    ETFState.popRenderLayerModifyState();
+                }
 
                 submitNodeCollector.submitCustomGeometry(matrixStack, type, (pose, vertexConsumer) ->
                             etf$renderETFPaintingFront(pose, vertexConsumer, paintingEntity, width, height, etf$Sprite.getSpriteVariant(), false));
