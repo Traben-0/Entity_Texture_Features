@@ -6,6 +6,7 @@
 - improved player skin feature loading
 - fixed the `biomes` property not matching datapack biomes with nested ids e.g. `mypack:forest/redwood`
 - fixed player skin features sometimes using another player's skin features in 1.21.9+
+- fixed the entity render layer override setting not working in 1.21.9 - 26.1
 
 
 [7.2.7]

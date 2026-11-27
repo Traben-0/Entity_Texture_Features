@@ -65,6 +65,7 @@
     "submit.Mixin_ModelPartRenderer",
     "submit.Mixin_ModelRenderer",
     "submit.Mixin_ModelSubmit_AddData",
+    "submit.Mixin_SubmitNodeCollection_RenderLayerOverride",
     "submit.backupstates.Mixin_ChestSpecialRenderer_PassState",
     "vertexconsumers.MixinBufferBuilder",
     "vertexconsumers.MixinSheetedDecalTextureGen",
