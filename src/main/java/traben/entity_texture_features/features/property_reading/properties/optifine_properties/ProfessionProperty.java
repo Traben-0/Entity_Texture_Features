@@ -32,14 +32,14 @@ public class ProfessionProperty extends StringArrayOrRegexProperty {
     public boolean testEntityInternal(ETFEntityRenderState entity) {
         if (entity != null && entity.entity() instanceof VillagerDataHolder villagerEntity) {
             String entityProfession = villagerEntity.getVillagerData()
-            //#if MC>=12105
-                    .profession()
+            //#if MC >= 1.21.5
+                    .profession().unwrapKey().map(key -> key.location().toString()).orElse("")
             //#else
-            //$$    .getProfession()
+            //$$    .getProfession().toString()
             //#endif
-                    .toString().toLowerCase().replace("minecraft:", "");
+                    .toLowerCase().replace("minecraft:", "");
             int entityProfessionLevel = villagerEntity.getVillagerData()
-            //#if MC>=12105
+            //#if MC >= 1.21.5
                     .level();
             //#else
             //$$     .getLevel();
@@ -51,34 +51,30 @@ public class ProfessionProperty extends StringArrayOrRegexProperty {
                     //str could be   librarian:1,3-4
                     str = str.toLowerCase().replaceAll("\\s*", "").replace("minecraft:", "");
                     //could be   "minecraft:cleric:1-4
-                    if (str.contains(":")) {
+                    //levels only follow the last ':' and are only digits, ',' and '-', otherwise the ':' is part of a modded id
+                    int levelSeparator = str.lastIndexOf(':');
+                    if (levelSeparator != -1 && str.substring(levelSeparator + 1).matches("[\\d,-]+")) {
                         //splits at seperator for profession level check only
-                        String[] data = str.split(":\\d");
+                        String[] data = {str.substring(0, levelSeparator), str.substring(levelSeparator + 1)};
                         if (entityProfession.contains(data[0]) || data[0].contains(entityProfession)) {
                             //has profession now check level
-                            if (data.length == 2) {
-                                String[] levels = data[1].split(",");
-                                ArrayList<Integer> levelData = new ArrayList<>();
-                                for (String lvls :
-                                        levels) {
-                                    if (lvls.contains("-")) {
-                                        levelData.addAll(Arrays.asList(SimpleIntegerArrayProperty.getIntRange(lvls).getAllWithinRangeAsList()));
-                                    } else {
-                                        levelData.add(Integer.parseInt(lvls.replaceAll("\\D", "")));
-                                    }
+                            String[] levels = data[1].split(",");
+                            ArrayList<Integer> levelData = new ArrayList<>();
+                            for (String lvls :
+                                    levels) {
+                                if (lvls.contains("-")) {
+                                    levelData.addAll(Arrays.asList(SimpleIntegerArrayProperty.getIntRange(lvls).getAllWithinRangeAsList()));
+                                } else {
+                                    levelData.add(Integer.parseInt(lvls.replaceAll("\\D", "")));
                                 }
-                                //now check levels
-                                for (Integer i :
-                                        levelData) {
-                                    if (i == entityProfessionLevel) {
-                                        check = true;
-                                        break;
-                                    }
+                            }
+                            //now check levels
+                            for (Integer i :
+                                    levelData) {
+                                if (i == entityProfessionLevel) {
+                                    check = true;
+                                    break;
                                 }
-                            } else {
-                                //no levels just send profession match confirmation
-                                check = true;
-                                break;
                             }
                         }
                     } else {

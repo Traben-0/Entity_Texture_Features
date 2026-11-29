@@ -13,6 +13,8 @@
 - fixed player skin features sometimes using another player's skin features in 1.21.9+
 - fixed the entity render layer override setting not working in 1.21.9 - 26.1
 - fixed an error during emissive or enchanted rendering permanently disabling EMF texture overrides (EMF #577)
+- fixed an issue with the villager profession property on 1.21.5+
+- fixed an issue where the villager profession property levels would not function correctly
 
 
 [7.2.7]
