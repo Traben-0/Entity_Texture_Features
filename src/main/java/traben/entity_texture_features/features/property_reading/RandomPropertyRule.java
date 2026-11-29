@@ -181,6 +181,7 @@ public class RandomPropertyRule {
                 ? entity.optifineId()
                 : entity.optifineVehicleId();
         if (seedOffset != 0) seed ^= ETFUtils2.optifineHashing(seedOffset);
+        if (seed == Integer.MIN_VALUE) seed = 0; // avoid overflow when taking abs
         return seed;
     }
 

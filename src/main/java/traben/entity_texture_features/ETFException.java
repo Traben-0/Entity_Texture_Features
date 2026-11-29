@@ -8,6 +8,10 @@ public class ETFException extends RuntimeException {
         super(amendMessage(message));
     }
 
+    public ETFException(String message, Exception cause) {
+        super(amendMessage(message), cause);
+    }
+
     private static String amendMessage(String message) {
         var entity = ETFState.state();
         return message + """

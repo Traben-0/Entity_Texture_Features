@@ -2,6 +2,7 @@ package traben.entity_texture_features.features.property_reading.properties.gene
 
 
 import org.jetbrains.annotations.Nullable;
+import traben.entity_texture_features.ETFException;
 import traben.entity_texture_features.features.property_reading.PropertiesRandomProvider;
 import traben.entity_texture_features.features.property_reading.properties.RandomProperty;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
@@ -79,7 +80,7 @@ public abstract class SimpleIntegerArrayProperty extends RandomProperty {
             }
         } catch (Exception e) {
             ETFUtils2.logError("Error parsing range: " + rawRange);
-            return new IntRange(Integer.MIN_VALUE, Integer.MIN_VALUE);
+            throw new ETFException("Error parsing range: " + rawRange, e);
         }
     }
 
