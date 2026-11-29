@@ -56,7 +56,7 @@ jobs:
         run: cat discord_update.json
 
       - name: test
-        run: ./gradlew :1.21.9-fabric:unitTest
+        run: ./gradlew :1.21.9-fabric:unitTest --configure-on-demand
 
       # Build the mod
       - name: build
