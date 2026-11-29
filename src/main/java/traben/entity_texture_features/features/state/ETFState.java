@@ -208,39 +208,33 @@ public abstract class ETFState {
 
                     RenderType forReturn = switch (layer) {
                         case TRANSLUCENT ->
-                            //#if MC>= 12111
-                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes
+                            //#if MC >= 1.21.11
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(texture.get());
                             //#else
-                                RenderType
-                                        //#endif
-                                        .entityTranslucent(texture.get());
+                            RenderType.entityTranslucent(texture.get());
+                            //#endif
                         case TRANSLUCENT_CULL ->
                             //#if MC >= 26.4
                             //$$ net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentCull(texture.get());
-                            //#elseif MC >= 12103
-                            //#if MC>= 12111
-                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes
-                            //#else
-                                RenderType
-                            //#endif
-                                        .entityTranslucent(texture.get());
+                            //#elseif MC >= 1.21.11
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(texture.get());
+                            //#elseif MC >= 1.21.3
+                            RenderType.entityTranslucent(texture.get());
                             //#else
                             //$$ RenderType.entityTranslucentCull(texture.get());
                             //#endif
                         case END ->
-                            //#if MC>= 12111
-                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes
+                            //#if MC >= 1.21.11
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes.endGateway();
                             //#else
-                                RenderType
-                                        //#endif
-                                        .endGateway();
+                            RenderType.endGateway();
+                            //#endif
                         case OUTLINE ->
-                            //#if MC>= 12111
-                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes
+                            //#if MC >= 1.21.11
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes.outline(texture.get());
                             //#else
-                                RenderType
-                                        //#endif
-                                        .outline(texture.get());
+                            RenderType.outline(texture.get());
+                            //#endif
                     };
                     popRenderLayerModifyState();
                     return forReturn;
