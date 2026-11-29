@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Takes precedence over Minecraft's log4j2.xml in the unit test JVM.
+     Drops anything logged while a test expects errors, see ETFTestEnvironment.expectingErrors() -->
+<Configuration status="WARN">
+    <Filters>
+        <ThreadContextMapFilter onMatch="DENY" onMismatch="NEUTRAL">
+            <KeyValuePair key="etf_expected_errors" value="true"/>
+        </ThreadContextMapFilter>
+    </Filters>
+    <Appenders>
+        <Console name="SysOut" target="SYSTEM_OUT">
+            <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level]: %msg%n"/>
+        </Console>
+    </Appenders>
+    <Loggers>
+        <Root level="info">
+            <AppenderRef ref="SysOut"/>
+        </Root>
+    </Loggers>
+</Configuration>

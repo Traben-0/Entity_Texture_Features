@@ -40,3 +40,5 @@ jars/*
 Merged/
 
 versions/*/api/
+
+/versions/*/logs/

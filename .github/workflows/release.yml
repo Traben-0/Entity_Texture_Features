@@ -55,6 +55,9 @@ jobs:
       - name: print discord notification json to be verified before final upload (build will take a while)
         run: cat discord_update.json
 
+      - name: test
+        run: ./gradlew :1.21.9-fabric:unitTest
+
       # Build the mod
       - name: build
         run: ./gradlew build
