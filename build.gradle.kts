@@ -337,6 +337,8 @@ private fun changelog(): String? {
 }
 
 publishMods {
+    dryRun.set(mcVersion > 26.3) //TODO 26.4 release
+
     val changes = changelog()
     if (changes == null) {
         println("No changelog entry found at top, assuming development build")

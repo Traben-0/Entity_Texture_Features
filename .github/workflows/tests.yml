@@ -1,0 +1,52 @@
+name: tests
+
+on:
+  push:
+    branches:
+      - master
+    paths: &test-paths
+      # the tests themselves
+      - "src/unitTest/**"
+      - ".github/workflows/tests.yml"
+      # main classes covered by the tests
+      - "src/main/java/traben/entity_texture_features/features/property_reading/**"
+      - "src/main/java/traben/entity_texture_features/features/state/**"
+      - "src/main/java/traben/entity_texture_features/utils/**"
+      # core classes the tested code depends on
+      - "src/main/java/traben/entity_texture_features/ETF.java"
+      - "src/main/java/traben/entity_texture_features/ETFApi.java"
+      - "src/main/java/traben/entity_texture_features/ETFException.java"
+      - "src/main/java/traben/entity_texture_features/features/ETFManager.java"
+      - "src/main/java/traben/entity_texture_features/config/**"
+      # build setup that defines the unitTest source set / task
+      - "build.gradle.kts"
+      - "root.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+  pull_request:
+    paths: *test-paths
+
+jobs:
+  unit-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests
+        run: ./gradlew :1.21.9-fabric:unitTest --configure-on-demand
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: versions/1.21.9-fabric/build/reports/tests/unitTest/
