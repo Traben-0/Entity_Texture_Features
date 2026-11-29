@@ -242,8 +242,11 @@ public abstract class ETFUtils2 {
             ETFState.popRenderLayerModifyState();
 
             ETFState.startSpecialRenderOverlayPhase();
-            renderer.render(emissiveConsumer, ETF.EMISSIVE_FEATURE_LIGHT_VALUE);
-            ETFState.endSpecialRenderOverlayPhase();
+            try {
+                renderer.render(emissiveConsumer, ETF.EMISSIVE_FEATURE_LIGHT_VALUE);
+            } finally {
+                ETFState.endSpecialRenderOverlayPhase();
+            }
             return true;
         }
         return false;
@@ -276,8 +279,11 @@ public abstract class ETFUtils2 {
             //$$ ETFState.popRenderLayerModifyState();
             //$$
             //$$ ETFState.startSpecialRenderOverlayPhase();
-            //$$ renderer.render(baseVertexConsumer, light);
-            //$$ ETFState.endSpecialRenderOverlayPhase();
+            //$$ try {
+            //$$     renderer.render(baseVertexConsumer, light);
+            //$$ } finally {
+            //$$     ETFState.endSpecialRenderOverlayPhase();
+            //$$ }
             //#endif
 
             ETFState.pushRenderLayerModifyState(false);
@@ -305,8 +311,11 @@ public abstract class ETFUtils2 {
             ETFState.popRenderLayerModifyState();
 
             ETFState.startSpecialRenderOverlayPhase();
-            renderer.render(enchantedVertex, light);
-            ETFState.endSpecialRenderOverlayPhase();
+            try {
+                renderer.render(enchantedVertex, light);
+            } finally {
+                ETFState.endSpecialRenderOverlayPhase();
+            }
             return true;
         }
         return false;
