@@ -42,7 +42,7 @@ class SimpleIntegerArrayPropertyTest {
 
         @ParameterizedTest(name = "{0} -> {1}..{2}")
         @CsvSource(delimiter = ';', value = {
-                "20-56     ; 20  ; 56000",
+                "20-56     ; 20  ; 56",
                 "-64-56    ; -64 ; 56",
                 "-30--10   ; -30 ; -10",
                 "-14       ; -14 ; -14",
