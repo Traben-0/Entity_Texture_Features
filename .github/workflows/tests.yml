@@ -26,6 +26,7 @@ on:
       - "gradle/**"
   pull_request:
     paths: *test-paths
+  workflow_dispatch:
 
 jobs:
   unit-test:
