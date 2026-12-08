@@ -186,6 +186,11 @@ public class ETFPlayerTexture {
         //$$     }
         //$$ }, Minecraft.getInstance());
         //#else
+        //#if MC >= 26.4
+        //$$ if (DEBUG_FORCE_GPU_READBACK && rendererGivenSkin != null) {
+        //$$     return debugReadRendererSkinFromGpuAndCompare(rendererGivenSkin);
+        //$$ }
+        //#endif
         if (player instanceof AbstractClientPlayer abstractClientPlayer) {
             NativeImage fromRenderer = tryLoadSkinFromRendererIfProfileTextureIdDiffers(abstractClientPlayer, rendererGivenSkin);
             if (fromRenderer != null) return CompletableFuture.completedFuture(LoadedSkin.fromCpu(fromRenderer));
@@ -228,6 +233,50 @@ public class ETFPlayerTexture {
     }
 
     //#if MC >= 26.4
+    //$$ /**
+    //$$  * Debug only, off by default. Launch with {@code -Detf.debug.forceGpuReadback=true} to load every player skin by
+    //$$  * reading it back off the GPU, comparing it against ETF's CPU copy when one exists.
+    //$$  */
+    //$$ private static final boolean DEBUG_FORCE_GPU_READBACK = Boolean.getBoolean("etf.debug.forceGpuReadback");
+    //$$
+    //$$ private static CompletableFuture<LoadedSkin> debugReadRendererSkinFromGpuAndCompare(Identifier rendererGivenSkin) {
+    //$$     NativeImage expected = ETFUtils2.getRegisteredNativeImageCopyElseNull(rendererGivenSkin);
+    //$$     return readRendererSkinFromGpu(rendererGivenSkin).whenComplete((skin, error) -> {
+    //$$         try {
+    //$$             if (error != null) {
+    //$$                 ETFUtils2.logError("[GPU readback debug] " + rendererGivenSkin + " failed: " + error);
+    //$$             } else if (expected == null) {
+    //$$                 ETFUtils2.logMessage("[GPU readback debug] " + rendererGivenSkin + " read back, no CPU copy to compare against");
+    //$$             } else if (expected.getWidth() != skin.image().getWidth() || expected.getHeight() != skin.image().getHeight()) {
+    //$$                 ETFUtils2.logError("[GPU readback debug] " + rendererGivenSkin + " size mismatch, CPU "
+    //$$                         + expected.getWidth() + "x" + expected.getHeight() + " vs GPU " + skin.image().getWidth() + "x" + skin.image().getHeight());
+    //$$             } else {
+    //$$                 int diffs = 0;
+    //$$                 int firstX = -1, firstY = -1, firstCpu = 0, firstGpu = 0;
+    //$$                 for (int y = 0; y < expected.getHeight(); y++) {
+    //$$                     for (int x = 0; x < expected.getWidth(); x++) {
+    //$$                         int cpu = expected.getPixel(x, y);
+    //$$                         int gpu = skin.image().getPixel(x, y);
+    //$$                         if (cpu != gpu) {
+    //$$                             if (diffs++ == 0) {
+    //$$                                 firstX = x; firstY = y; firstCpu = cpu; firstGpu = gpu;
+    //$$                             }
+    //$$                         }
+    //$$                     }
+    //$$                 }
+    //$$                 if (diffs == 0) {
+    //$$                     ETFUtils2.logMessage("[GPU readback debug] " + rendererGivenSkin + " matches the CPU copy");
+    //$$                 } else {
+    //$$                     ETFUtils2.logError("[GPU readback debug] " + rendererGivenSkin + " has " + diffs + " differing pixels, first at "
+    //$$                             + firstX + "," + firstY + " CPU #" + Integer.toHexString(firstCpu) + " vs GPU #" + Integer.toHexString(firstGpu));
+    //$$                 }
+    //$$             }
+    //$$         } finally {
+    //$$             if (expected != null) expected.close();
+    //$$         }
+    //$$     });
+    //$$ }
+    //$$
     //$$ /**
     //$$  * 26.4+ textures only live on the GPU, so a skin ETF has no CPU copy of has to be read back from its GPU texture.
     //$$  * The result is the skin as it was registered, after the registering code's own processing.
