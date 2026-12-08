@@ -42,8 +42,21 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 //#if MC >= 26.4
+//$$ import com.mojang.blaze3d.systems.RenderSystem;
+//$$ import com.mojang.renderpearl.api.GpuFormat;
+//$$ import com.mojang.renderpearl.api.buffers.GpuBuffer;
+//$$ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+//$$ import com.mojang.renderpearl.api.commands.CommandEncoder;
+//$$ import com.mojang.renderpearl.api.commands.RenderPass;
+//$$ import com.mojang.renderpearl.api.device.GpuDevice;
+//$$ import com.mojang.renderpearl.api.textures.FilterMode;
+//$$ import com.mojang.renderpearl.api.textures.GpuTexture;
+//$$ import com.mojang.renderpearl.api.textures.GpuTextureView;
+//$$ import net.minecraft.client.renderer.RenderPassLayouts;
+//$$ import net.minecraft.client.renderer.pipeline.RenderPipelines;
 //$$ import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 //$$ import net.minecraft.client.renderer.texture.TextureResources;
+//$$ import java.util.concurrent.CompletableFuture;
 //#else
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -557,12 +570,108 @@ public abstract class ETFUtils2 {
     //$$     if (old != null) old.close();
     //$$ }
     //$$
+    //$$ public static boolean hasRegisteredNativeImage(@Nullable Identifier identifier) {
+    //$$     return identifier != null && REGISTERED_IMAGES.containsKey(identifier);
+    //$$ }
+    //$$
     //$$ public static @Nullable NativeImage getRegisteredNativeImageCopyElseNull(@Nullable Identifier identifier) {
     //$$     NativeImage image = REGISTERED_IMAGES.get(identifier);
     //$$     if (image == null) return null;
     //$$     NativeImage copy = new NativeImage(image.getWidth(), image.getHeight(), false);
     //$$     copy.copyFrom(image);
     //$$     return copy;
+    //$$ }
+    //$$
+    //$$ /**
+    //$$  * Reads a registered texture's pixels back off the GPU, for textures ETF has no CPU copy of
+    //$$  * (e.g. skins registered by other mods without going through vanilla's skin downloader).
+    //$$  * <p>
+    //$$  * Copying a texture into a buffer needs {@link GpuTexture#USAGE_COPY_SRC}, which vanilla's
+    //$$  * {@link TextureResources#from2dImage} does not set. Such textures are first blitted into a temporary
+    //$$  * copyable texture of the same size, sampling them like any other bound texture, then read back from that.
+    //$$  * <p>
+    //$$  * The read back image holds the texture exactly as it was uploaded, so any processing the registering code did
+    //$$  * (e.g. vanilla's legacy skin conversion and alpha stripping) has already been applied.
+    //$$  * <p>
+    //$$  * Must be called on the render thread. The future completes on the render thread once the GPU has finished the
+    //$$  * copy, usually within a frame or two, and the caller owns the returned image.
+    //$$  */
+    //$$ public static CompletableFuture<NativeImage> readTextureFromGpu(Identifier identifier) {
+    //$$     RenderSystem.assertOnRenderThread();
+    //$$     GpuTexture blitTexture = null;
+    //$$     GpuTextureView blitTextureView = null;
+    //$$     GpuBuffer buffer = null;
+    //$$     try {
+    //$$         GpuTextureView sourceView = Minecraft.getInstance().getTextureManager().getTexture(identifier).textureView();
+    //$$         GpuTexture source = sourceView.texture();
+    //$$         int sourceMip = sourceView.baseMipLevel();
+    //$$         int width = source.getWidth(sourceMip);
+    //$$         int height = source.getHeight(sourceMip);
+    //$$
+    //$$         GpuDevice device = RenderSystem.getDevice();
+    //$$         CommandEncoder encoder = device.createCommandEncoder();
+    //$$
+    //$$         GpuTexture readTexture;
+    //$$         int readMip;
+    //$$         if ((source.usage() & GpuTexture.USAGE_COPY_SRC) != 0
+    //$$                 && source.getFormat() == GpuFormat.RGBA8_UNORM
+    //$$                 && source.getDepthOrLayers() == 1) {
+    //$$             readTexture = source;
+    //$$             readMip = sourceMip;
+    //$$         } else {
+    //$$             blitTexture = device.createTexture(() -> "ETF read back " + identifier,
+    //$$                     GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_COPY_SRC,
+    //$$                     GpuFormat.RGBA8_UNORM, width, height, 1, 1);
+    //$$             blitTextureView = device.createTextureView(blitTexture);
+    //$$             // a plain full screen copy, unblended and writing alpha, with matching sizes and nearest sampling each
+    //$$             // output pixel takes exactly its source texel
+    //$$             try (RenderPass pass = encoder.createRenderPass(() -> "ETF read back " + identifier, RenderPassLayouts.COLOR_ONLY, blitTextureView)) {
+    //$$                 pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.TRACY_BLIT, pass.activeSubpass()));
+    //$$                 RenderSystem.bindDefaultUniforms(pass);
+    //$$                 pass.setUniform("InSampler", sourceView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+    //$$                 pass.draw(3, 1, 0, 0);
+    //$$             }
+    //$$             readTexture = blitTexture;
+    //$$             readMip = 0;
+    //$$         }
+    //$$
+    //$$         int blockSize = readTexture.getFormat().blockSize();
+    //$$         buffer = device.createBuffer(() -> "ETF read back " + identifier,
+    //$$                 GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST, (long) width * height * blockSize);
+    //$$         encoder.copyTextureToBuffer(readTexture, buffer, 0L, readMip);
+    //$$
+    //$$         CompletableFuture<NativeImage> result = new CompletableFuture<>();
+    //$$         final GpuBuffer finalBuffer = buffer;
+    //$$         final GpuTexture finalBlitTexture = blitTexture;
+    //$$         final GpuTextureView finalBlitTextureView = blitTextureView;
+    //$$         RenderSystem.queueFencedTask(() -> {
+    //$$             NativeImage image = null;
+    //$$             try (GpuBufferSlice.MappedView read = finalBuffer.map(true, false)) {
+    //$$                 image = new NativeImage(width, height, false);
+    //$$                 for (int y = 0; y < height; y++) {
+    //$$                     for (int x = 0; x < width; x++) {
+    //$$                         image.setPixelABGR(x, y, read.data().getInt((x + y * width) * blockSize));
+    //$$                     }
+    //$$                 }
+    //$$                 result.complete(image);
+    //$$             } catch (Throwable e) {
+    //$$                 if (image != null) image.close();
+    //$$                 result.completeExceptionally(e);
+    //$$             } finally {
+    //$$                 closeReadBackResources(finalBuffer, finalBlitTextureView, finalBlitTexture);
+    //$$             }
+    //$$         });
+    //$$         return result;
+    //$$     } catch (Throwable e) {
+    //$$         closeReadBackResources(buffer, blitTextureView, blitTexture);
+    //$$         return CompletableFuture.failedFuture(e);
+    //$$     }
+    //$$ }
+    //$$
+    //$$ private static void closeReadBackResources(@Nullable GpuBuffer buffer, @Nullable GpuTextureView view, @Nullable GpuTexture texture) {
+    //$$     if (buffer != null) buffer.close();
+    //$$     if (view != null) view.close();
+    //$$     if (texture != null) texture.close();
     //$$ }
     //#endif
 

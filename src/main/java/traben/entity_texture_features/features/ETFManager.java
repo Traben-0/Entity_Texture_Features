@@ -333,7 +333,7 @@ public class ETFManager {
 
             // the skin file is read / downloaded off the render thread, vanilla rendering is used until it is ready
             PLAYER_TEXTURE_MAP.put(key, null);
-            final CompletableFuture<NativeImage> skinLoad;
+            final CompletableFuture<ETFPlayerTexture.LoadedSkin> skinLoad;
             try {
                 skinLoad = ETFPlayerTexture.loadSkinAsync(player, rendererGivenSkin);
             } catch (Exception e) {
@@ -357,17 +357,17 @@ public class ETFManager {
     }
 
     // Render thread
-    private void finishPlayerTexture(ETFPlayerTexture.Key key, ETFPlayerEntity player, ResourceLocation rendererGivenSkin, @Nullable NativeImage skin) {
+    private void finishPlayerTexture(ETFPlayerTexture.Key key, ETFPlayerEntity player, ResourceLocation rendererGivenSkin, @Nullable ETFPlayerTexture.LoadedSkin skin) {
         // drop the result if it is no longer wanted: player left, cache evicted, or resources were reloaded
         if (!PENDING_PLAYER_TEXTURES.remove(key) || instance != this || !PLAYER_TEXTURE_MAP.containsKey(key)) {
-            if (skin != null) skin.close();
+            if (skin != null) skin.image().close();
             return;
         }
         // failed to load, stays vanilla
         if (skin == null) return;
         // something else (e.g. the skin tool) has set this texture meanwhile
         if (PLAYER_TEXTURE_MAP.get(key) != null) {
-            skin.close();
+            skin.image().close();
             return;
         }
         try {
