@@ -54,7 +54,7 @@ preprocess {
 //    val fabric = createNode("26.1-fabric", 26_01_00, "mojmap")
 //        fabric.link(n)
 
-    null.connectToVersion(26_04_00, forge = false, neoforge = false)
+    null.connectToVersion(26_04_00, forge = false, neoforge = true)
         .connectToVersion(26_03_00)
         .connectToVersion(26_02_00)
         .connectToVersion(26_01_00)

@@ -150,8 +150,26 @@ public class BlocksProperty extends StringArrayOrRegexProperty {
             }
             Level world = entity.world();
             BlockPos pos = entity.blockPos();
-            return new BlockState[]{world.getBlockState(pos), world.getBlockState(pos.below())};
+            BlockState at = world.getBlockState(pos);
+            BlockState below = world.getBlockState(pos.below());
+            if (at.isAir() && below.isAir()) {
+                // the entity is possibly jumping up or stepping down a block, also test the
+                // ground just beneath it so the texture doesn't flicker back to default
+                BlockState ground = findGroundBelow(world, pos.below());
+                if (ground != null) return new BlockState[]{at, below, ground};
+            }
+            return new BlockState[]{at, below};
         }
+    }
+
+    private static @Nullable BlockState findGroundBelow(Level world, BlockPos start) {
+        BlockPos.MutableBlockPos mutablePos = start.mutable();
+        for (int i = 0; i < 3; i++) {
+            mutablePos.move(0, -1, 0);
+            BlockState state = world.getBlockState(mutablePos);
+            if (!state.isAir()) return state;
+        }
+        return null;
     }
 
     @Override
