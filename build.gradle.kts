@@ -242,6 +242,23 @@ loom {
 
 loom.noServerRunConfigs()
 
+if (mcVersion >= 26_04_00) {
+    // 26.4-rc-2 ships LWJGL "3.4.3-mojang", which loom 1.15.53 can't parse when checking if LWJGL needs upgrading.
+    // LWJGL 3.4.3 needs no upgrade, so skip that processor. Remove once loom handles the version suffix.
+    (loom as net.fabricmc.loom.LoomGradleExtension).libraryProcessors.set(
+        net.fabricmc.loom.configuration.providers.minecraft.library.LibraryProcessorManager.DEFAULT_LIBRARY_PROCESSORS.map { factory ->
+            net.fabricmc.loom.configuration.providers.minecraft.library.LibraryProcessorManager.LibraryProcessorFactory { platform, context ->
+                val processor = factory.apply(platform, context)
+                if (processor is net.fabricmc.loom.configuration.providers.minecraft.library.processors.LWJGL3UpgradeLibraryProcessor) {
+                    object : net.fabricmc.loom.configuration.providers.minecraft.library.LibraryProcessor(platform, context) {
+                        override fun getApplicationResult() = ApplicationResult.DONT_APPLY
+                    }
+                } else processor
+            }
+        }
+    )
+}
+
 if (platform.isUnobfuscated) {
     tasks.jar {
         if (platform.isForge) {

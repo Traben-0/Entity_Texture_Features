@@ -84,6 +84,14 @@ public class ETFPlayerTexture {
     boolean hasFatCoat = false;
     private boolean isTextureReady = false;
     private NativeImage originalSkin;
+    /**
+     * True if {@link #originalSkin} was read back off the GPU texture the renderer was given, rather than loaded from the
+     * skin file or a CPU side copy. Only happens in 26.4+, for skins registered outside vanilla's skin downloader.
+     * <p>
+     * Such a skin was already processed by whatever registered it (e.g. vanilla's legacy skin conversion and alpha
+     * stripping), so ETF's own skin processing settings could not be applied to the raw skin.
+     */
+    public final boolean skinReadBackFromGpu;
     private ResourceLocation normalVanillaSkinIdentifier = null;
 
     public ResourceLocation getOriginal() {
@@ -116,12 +124,24 @@ public class ETFPlayerTexture {
         //#endif
     }
 
+    /**
+     * A skin image ready for ETF to parse, and where it came from.
+     *
+     * @param readBackFromGpu see {@link #skinReadBackFromGpu}
+     */
+    public record LoadedSkin(NativeImage image, boolean readBackFromGpu) {
+        static LoadedSkin fromCpu(NativeImage image) {
+            return new LoadedSkin(image, false);
+        }
+    }
+
     // Needs to be called on the render thread
-    public ETFPlayerTexture(ETFPlayerEntity player, ResourceLocation rendererGivenSkin, NativeImage loadedSkin) {
+    public ETFPlayerTexture(ETFPlayerEntity player, ResourceLocation rendererGivenSkin, LoadedSkin loadedSkin) {
         this.player = player;
         this.normalVanillaSkinIdentifier = rendererGivenSkin;
         this.mapKey = new Key(player.etf$getUuid(), rendererGivenSkin);
-        this.originalSkin = loadedSkin;
+        this.originalSkin = loadedSkin.image();
+        this.skinReadBackFromGpu = loadedSkin.readBackFromGpu();
 
         if (player instanceof Player
                 && Minecraft.getInstance().player != null
@@ -140,7 +160,7 @@ public class ETFPlayerTexture {
     });
 
     // Call from render thread, may offload to another
-    public static CompletableFuture<NativeImage> loadSkinAsync(ETFPlayerEntity player, ResourceLocation rendererGivenSkin) throws Exception {
+    public static CompletableFuture<LoadedSkin> loadSkinAsync(ETFPlayerEntity player, ResourceLocation rendererGivenSkin) throws Exception {
         final boolean isPlayer = player instanceof Player;
         //#if MC < 12104
         //$$ HttpTexture skin =
@@ -160,7 +180,7 @@ public class ETFPlayerTexture {
         //$$     if (error != null) throw error instanceof CompletionException completion ? completion : new CompletionException(error);
         //$$     remappingETFSkin = true;
         //$$     try {
-        //$$         return skin.processLegacySkin(img);
+        //$$         return LoadedSkin.fromCpu(skin.processLegacySkin(img));
         //$$     } finally {
         //$$         remappingETFSkin = false;
         //$$     }
@@ -168,7 +188,14 @@ public class ETFPlayerTexture {
         //#else
         if (player instanceof AbstractClientPlayer abstractClientPlayer) {
             NativeImage fromRenderer = tryLoadSkinFromRendererIfProfileTextureIdDiffers(abstractClientPlayer, rendererGivenSkin);
-            if (fromRenderer != null) return CompletableFuture.completedFuture(fromRenderer);
+            if (fromRenderer != null) return CompletableFuture.completedFuture(LoadedSkin.fromCpu(fromRenderer));
+            //#if MC >= 26.4
+            //$$ // the renderer was given a skin ETF has no CPU copy of, e.g. one a skin changer mod registered itself
+            //$$ if (rendererSkinDiffersFromProfile(abstractClientPlayer, rendererGivenSkin)
+            //$$         && !ETFUtils2.hasRegisteredNativeImage(rendererGivenSkin)) {
+            //$$     return readRendererSkinFromGpu(rendererGivenSkin);
+            //$$ }
+            //#endif
         }
 
         final SkinSource source = getSkinSourceOfPlayer(player);
@@ -178,25 +205,46 @@ public class ETFPlayerTexture {
             } catch (IOException e) {
                 throw new CompletionException(e);
             }
-        }, SKIN_LOAD_EXECUTOR).handleAsync((img, error) -> {
-            if (error == null) return img;
+        }, SKIN_LOAD_EXECUTOR).thenApply(LoadedSkin::fromCpu).exceptionallyComposeAsync(error -> {
             Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
             if (cause instanceof IOException) {
                 // skin changer mods may register a skin that was never downloaded to the skin cache folder
                 NativeImage copy = getRendererSkinCopyElseNull(rendererGivenSkin);
-                if (copy != null) return copy;
+                if (copy != null) return CompletableFuture.completedFuture(LoadedSkin.fromCpu(copy));
+                //#if MC >= 26.4
+                //$$ if (rendererGivenSkin != null) return readRendererSkinFromGpu(rendererGivenSkin);
+                //#endif
             }
-            throw cause instanceof CompletionException completion ? completion : new CompletionException(cause);
-        }, Minecraft.getInstance()).thenApply(img -> {
+            return CompletableFuture.failedFuture(cause instanceof CompletionException ? cause : new CompletionException(cause));
+        }, Minecraft.getInstance()).thenApply(skin -> {
             remappingETFSkin = true;
             try {
-                return SkinTextureDownloader.processLegacySkin(img, "ETF pre test, skin check");
+                return new LoadedSkin(SkinTextureDownloader.processLegacySkin(skin.image(), "ETF pre test, skin check"), skin.readBackFromGpu());
             } finally {
                 remappingETFSkin = false;
             }
         });
         //#endif
     }
+
+    //#if MC >= 26.4
+    //$$ /**
+    //$$  * 26.4+ textures only live on the GPU, so a skin ETF has no CPU copy of has to be read back from its GPU texture.
+    //$$  * The result is the skin as it was registered, after the registering code's own processing.
+    //$$  * Must be called on the render thread.
+    //$$  */
+    //$$ private static CompletableFuture<LoadedSkin> readRendererSkinFromGpu(Identifier rendererGivenSkin) {
+    //$$     return ETFUtils2.readTextureFromGpu(rendererGivenSkin).thenApply(image -> {
+    //$$         if (image.getWidth() != 64 || (image.getHeight() != 64 && image.getHeight() != 32)) {
+    //$$             int width = image.getWidth();
+    //$$             int height = image.getHeight();
+    //$$             image.close();
+    //$$             throw new CompletionException(new ETFException("Skin read back from the GPU has invalid size " + width + "x" + height + ": " + rendererGivenSkin));
+    //$$         }
+    //$$         return new LoadedSkin(image, true);
+    //$$     });
+    //$$ }
+    //#endif
 
     //#if MC >= 12104
 
@@ -214,6 +262,14 @@ public class ETFPlayerTexture {
         //#endif
     }
 
+    private static boolean rendererSkinDiffersFromProfile(AbstractClientPlayer abstractClientPlayer, @Nullable ResourceLocation rendererSkin) {
+        if (rendererSkin == null) {
+            return false;
+        }
+        ResourceLocation profileSkin = profileSkinTextureLocation(abstractClientPlayer.getGameProfile());
+        return profileSkin != null && !profileSkin.equals(rendererSkin);
+    }
+
     /**
      * If the renderer's skin id differs from the profile's skin id, copies the pixels of the renderer's skin texture.
      * Vanilla can show the correct skin while {@link #getSkinSourceOfPlayer} still resolves an older cache path.
@@ -221,11 +277,7 @@ public class ETFPlayerTexture {
      * @return a copy of the renderer's skin texture, or null if the ids match or it could not be read
      */
     private static @Nullable NativeImage tryLoadSkinFromRendererIfProfileTextureIdDiffers(AbstractClientPlayer abstractClientPlayer, @Nullable ResourceLocation rendererSkin) {
-        if (rendererSkin == null) {
-            return null;
-        }
-        ResourceLocation profileSkin = profileSkinTextureLocation(abstractClientPlayer.getGameProfile());
-        if (profileSkin == null || profileSkin.equals(rendererSkin)) {
+        if (!rendererSkinDiffersFromProfile(abstractClientPlayer, rendererSkin)) {
             return null;
         }
         NativeImage fromRenderer = ETFUtils2.getNativeImageElseNull(rendererSkin);
@@ -261,9 +313,8 @@ public class ETFPlayerTexture {
         //#if MC > 26.4
         //$$ check this now that skin changer mods are probably updated
         //#elseif MC >= 26.4
-        //$$ //TODO Bruh moment
-        //$$ // Unless they passed this through vanilla's registerTextureInManager(), ETF won't know it...
-        //$$ // RIP skin changer mods for now probably
+        //$$ // only knows skins that went through vanilla's registerTextureInManager() or ETF's own registering,
+        //$$ // anything else falls back to readRendererSkinFromGpu()
         //$$ return ETFUtils2.getRegisteredNativeImageCopyElseNull(rendererGivenSkin);
         //#else
         var texture = Minecraft.getInstance().getTextureManager().getTexture(rendererGivenSkin);
@@ -358,10 +409,12 @@ public class ETFPlayerTexture {
         this.shouldRetryOnFail = shouldRetryOnFail;
         this.normalVanillaSkinIdentifier = key.skin();
         this.mapKey = key;
+        this.skinReadBackFromGpu = false;
     }
 
     public ETFPlayerTexture() {
         //exists only for tool
+        this.skinReadBackFromGpu = false;
         this.player = (ETFPlayerEntity) Minecraft.getInstance().player;
         assert player != null;
         this.normalVanillaSkinIdentifier = getClientPlayerSkin();
@@ -675,7 +728,10 @@ public class ETFPlayerTexture {
             ) {
 
                 hasFeatures = true;
-                ETFUtils2.logMessage("Found skin for Player {" + player.etf$getName().getString() + "} with ETF texture features in skin. " + normalVanillaSkinIdentifier, false);
+                ETFUtils2.logMessage("Found skin for Player {" + player.etf$getName().getString() + "} with ETF texture features in skin. " + normalVanillaSkinIdentifier);
+                if (skinReadBackFromGpu) {
+                    ETFUtils2.logWarn(" - Skin had to be read from the GPU directly (probably because of a skin changer mod), so some ETF skin settings such as custom transparency, may not have been applied.");
+                }
 
                 //region pixel choices
 

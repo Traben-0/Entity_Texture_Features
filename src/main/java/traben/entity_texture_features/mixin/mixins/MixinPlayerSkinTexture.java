@@ -75,8 +75,9 @@ public abstract class MixinPlayerSkinTexture {
 //#endif
 
     //#if MC >= 26.4
-    //$$ // 26.4+ textures no longer keep their pixels on the CPU and skin textures can't be copied back off the GPU,
-    //$$ // so keep a copy of each downloaded skin for ETF to read back later
+    //$$ // 26.4+ textures no longer keep their pixels on the CPU, so keep a copy of each downloaded skin for ETF to read
+    //$$ // back later. Skins not seen here can still be read back off the GPU (see ETFUtils2.readTextureFromGpu()), but
+    //$$ // that is asynchronous and costs a blit, so the CPU copy stays the fast path
     //$$ @Inject(method = "registerTextureInManager", at = @At("HEAD"))
     //$$ private void etf$keepSkinPixels(final net.minecraft.core.ClientAsset.Texture texture, final NativeImage image, final CallbackInfoReturnable<java.util.concurrent.CompletableFuture<net.minecraft.core.ClientAsset.Texture>> cir) {
     //$$     traben.entity_texture_features.utils.ETFUtils2.keepNativeImageCopy(texture.texturePath(), image);
