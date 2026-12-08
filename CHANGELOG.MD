@@ -1,6 +1,7 @@
 
-[???]
+[7.2.9]
 - added 26.4 support
+- improved the `blocks` property consistency while an entity is jumping or stepping down a block (used to read 'air' momentarily)
 
 [7.2.8]
 - readded original Forge support for 26.x
