@@ -1,3 +1,7 @@
+
+[???]
+- added 26.4 support
+
 [7.2.8]
 - readded original Forge support for 26.x
 - fixed a skin feature tool crash
