@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 //#endif
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.jetbrains.annotations.NotNull;
@@ -172,15 +173,26 @@ public final class ETFApi {
 
     /**
      * pass in a block entity and receive the UUID ETF will recognise it as
+     * <p>
+     * The UUID is derived only from values that are identical in every session and on every client:
+     * the dimension, the block state's index in {@link Block#BLOCK_STATE_REGISTRY}, and the block position.
+     * This keeps block entity identities stable across game sessions and consistent between clients.
+     * <p>
+     * The block state index identifies the block as well as its state, so any block state change gives a new UUID.
+     * These indexes are fixed for a given game version and mod list, and modded clients are synced to the server's ids.
      *
      * @param blockEntity the block entity
      * @return the UUID ETF recognises for that block Entity
      */
     public static UUID getUUIDForBlockEntity(BlockEntity blockEntity) {
-        final var blockEntityState = blockEntity.getBlockState();
-        long most = blockEntityState == null ? Long.MAX_VALUE : blockEntityState.hashCode();
+        final var level = blockEntity.getLevel();
+        final int dimensionHash = level == null ? 0 : level.dimension().toString().hashCode();
+        final var state = blockEntity.getBlockState();
+        final int stateIndex = state == null ? -1 : Block.getId(state);
+        final long most = ((long) dimensionHash << 32) | (stateIndex & 0xFFFFFFFFL);
+
         final var pos = blockEntity.getBlockPos();
-        long least = pos == null ? 0 : pos.asLong();
+        final long least = pos == null ? 0 : pos.asLong();
         return new UUID(most, least);
     }
 

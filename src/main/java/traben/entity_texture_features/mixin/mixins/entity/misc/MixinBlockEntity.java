@@ -13,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 //#if MC >= 12106
 import net.minecraft.util.ProblemReporter;
@@ -41,6 +42,9 @@ public abstract class MixinBlockEntity implements ETFEntity {
     @Unique
     private UUID etf$id = null;
 
+    @Unique
+    private BlockState etf$idState = null;
+
 
     @Shadow
     public abstract BlockEntityType<?> getType();
@@ -52,6 +56,9 @@ public abstract class MixinBlockEntity implements ETFEntity {
     @Shadow
     @Nullable
     public abstract Level getLevel();
+
+    @Shadow
+    public abstract BlockState getBlockState();
 
     //#if MC>=12106
     @Shadow protected abstract void saveMetadata(final ValueOutput valueOutput);
@@ -66,7 +73,15 @@ public abstract class MixinBlockEntity implements ETFEntity {
 
     @Override
     public UUID etf$getUuid() {
-        if (etf$id == null) etf$id = ETFApi.getUUIDForBlockEntity((BlockEntity) ((Object) this));
+        // the block state is part of the id, recalculate if it has changed (states are canonical so == is fine)
+        var state = getBlockState();
+        if (etf$id == null || etf$idState != state) {
+            var id = ETFApi.getUUIDForBlockEntity((BlockEntity) ((Object) this));
+            // the dimension is part of the id, don't cache it until the level is set
+            if (getLevel() == null) return id;
+            etf$id = id;
+            etf$idState = state;
+        }
         return etf$id;
     }
 
