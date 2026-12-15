@@ -1,3 +1,10 @@
+[unreleased]
+- added optional support for the new Entity Data Features (EDF) server mod: with EDF on the server and client, properties that don't update use the spawn conditions the server recorded, so every player sees the same variants
+- added the `spawnReason` property (requires EDF on the server), e.g. `spawnReason.1=spawner breeding`
+- the `name` property can now match block entity custom names when the server has EDF, without requireing you to interact with them first
+- added a "Server Sync" category to the config screen when EDF is installed
+- fixed the `blockAbove` and `blockAboveSolid` properties never being read (they read `blockBelow` / `blockBelowSolid` instead)
+
 
 [7.2.9]
 - added 26.4 support

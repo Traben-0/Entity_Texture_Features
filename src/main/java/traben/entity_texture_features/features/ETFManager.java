@@ -5,6 +5,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.ETF;
 import traben.entity_texture_features.ETFApi;
+import traben.entity_texture_features.compat.edf.ETFDataSync;
 import traben.entity_texture_features.config.ETFConfig;
 import traben.entity_texture_features.config.screens.skin.ETFConfigScreenSkinTool;
 import traben.entity_texture_features.features.player.ETFPlayerEntity;
@@ -109,6 +110,9 @@ public class ETFManager {
         // instance based format solves the issue of hashmaps and arrays being clearing while also being accessed
         // as now those rare transitional (reading during clearing) occurrences will simply read from the previous instance of manager
         instance = new ETFManager();
+
+        // tell Entity Data Features what ETF needs, the config may have changed (no-op without EDF)
+        ETFDataSync.refreshRequests();
     }
 
     public static @NotNull ETFTexture getErrorETFTexture() {

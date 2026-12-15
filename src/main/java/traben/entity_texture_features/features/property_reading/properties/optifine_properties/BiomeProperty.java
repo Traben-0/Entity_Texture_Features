@@ -1,5 +1,7 @@
 package traben.entity_texture_features.features.property_reading.properties.optifine_properties;
 
+
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import com.google.common.base.CaseFormat;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -102,4 +104,9 @@ public class BiomeProperty extends StringArrayOrRegexProperty {
         return new String[]{"biomes", "biome"};
     }
 
+    @Override
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        String biome = conditions.biome();
+        return biome == null ? null : testValue(biome.replace("minecraft:", ""));
+    }
 }

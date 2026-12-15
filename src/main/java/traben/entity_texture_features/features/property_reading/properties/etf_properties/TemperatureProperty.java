@@ -1,5 +1,7 @@
 package traben.entity_texture_features.features.property_reading.properties.etf_properties;
 
+
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.FloatRangeFromStringArrayProperty;
@@ -45,4 +47,9 @@ public class TemperatureProperty extends FloatRangeFromStringArrayProperty {
         return new String[]{"temperature"};
     }
 
+    @Override
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        Float temperature = conditions.temperature();
+        return temperature == null ? null : testValue(temperature);
+    }
 }

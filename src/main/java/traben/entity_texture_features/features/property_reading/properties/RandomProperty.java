@@ -1,6 +1,9 @@
 package traben.entity_texture_features.features.property_reading.properties;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import traben.entity_texture_features.compat.edf.ETFDataSync;
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.utils.ETFEntity;
 import traben.entity_texture_features.utils.ETFLruCache;
@@ -56,10 +59,40 @@ public abstract class RandomProperty {
             return entityCachedInitialResult.get(key);//false default value
         }
         try {
-            return testEntityInternal(entity);
+            return testEntityOrSpawnConditions(entity);
         } catch (Exception ignored) {
             return false;
         }
+    }
+
+    /**
+     * Tests a property that doesn't update against the spawn conditions the server recorded, if Entity Data Features
+     * provides them and this property supports them, else against the live world as usual.
+     */
+    private boolean testEntityOrSpawnConditions(ETFEntityRenderState entity) {
+        if (!canPropertyUpdate()) {
+            ETFSpawnConditions conditions = ETFDataSync.getSpawnConditions(entity);
+            if (conditions != null) {
+                Boolean result = testSpawnConditions(entity, conditions);
+                if (result != null) return result;
+            }
+        }
+        return testEntityInternal(entity);
+    }
+
+    /**
+     * Tests the spawn conditions the server recorded for the entity (via Entity Data Features) in place of the live
+     * world. Only called while this property doesn't update, i.e. when it is meant to describe the entity's spawn.
+     * <p>
+     * Override in properties whose value comes from the world around the entity (biome, blocks, light, time...).
+     *
+     * @param entity     the entity, for anything not part of the spawn conditions
+     * @param conditions the recorded spawn conditions
+     * @return the result, or null to fall back to {@link #testEntityInternal(ETFEntityRenderState)}, the default,
+     * e.g. when the property doesn't depend on spawn conditions or the needed value is missing
+     */
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        return null;
     }
 
     /**
@@ -113,7 +146,7 @@ public abstract class RandomProperty {
 
     public void cacheEntityInitialResult(ETFEntityRenderState entity) {
         try {
-            entityCachedInitialResult.put(entity.uuid(), testEntityInternal(entity));
+            entityCachedInitialResult.put(entity.uuid(), testEntityOrSpawnConditions(entity));
         } catch (Exception ignored) {
             entityCachedInitialResult.put(entity.uuid(), false);
         }

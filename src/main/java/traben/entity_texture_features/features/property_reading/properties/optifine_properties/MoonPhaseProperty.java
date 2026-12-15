@@ -1,5 +1,9 @@
 package traben.entity_texture_features.features.property_reading.properties.optifine_properties;
 
+
+
+import org.jetbrains.annotations.Nullable;
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import org.jetbrains.annotations.NotNull;
 import net.minecraft.client.Minecraft;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.SimpleIntegerArrayProperty;
@@ -44,5 +48,11 @@ public class MoonPhaseProperty extends SimpleIntegerArrayProperty {
             return Integer.MIN_VALUE;
         return entity.world().getMoonPhase();
         //#endif
+    }
+
+    @Override
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        Integer moonPhase = conditions.moonPhase();
+        return moonPhase == null ? null : testValue(moonPhase);
     }
 }

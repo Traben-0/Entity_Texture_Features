@@ -4,6 +4,7 @@ package traben.entity_texture_features.features.property_reading.properties.opti
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.StringArrayOrRegexProperty;
+import traben.entity_texture_features.compat.edf.ETFDataSync;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.utils.ETFEntity;
 
@@ -76,6 +77,9 @@ public class NameProperty extends StringArrayOrRegexProperty {
             if (entityNameText != null) {
                 return entityNameText.getString();
             }
+        }
+        if (etfEntity != null && etfEntity.isBlockEntity()) {
+            return ETFDataSync.getBlockEntityName(etfEntity);
         }
         return null;
     }

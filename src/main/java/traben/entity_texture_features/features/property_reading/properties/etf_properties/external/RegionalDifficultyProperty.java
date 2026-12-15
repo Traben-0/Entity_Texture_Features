@@ -1,5 +1,9 @@
 package traben.entity_texture_features.features.property_reading.properties.etf_properties.external;
 
+
+
+import org.jetbrains.annotations.Nullable;
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import org.jetbrains.annotations.NotNull;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.FloatRangeFromStringArrayProperty;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
@@ -42,5 +46,17 @@ public class RegionalDifficultyProperty extends FloatRangeFromStringArrayPropert
                     //#endif
         }
         return 0f;
+    }
+
+    @Override
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        //#if MC >= 1.21.11
+        //$$ // matches the live check, which can only use the difficulty id since 1.21.11
+        //$$ Integer difficulty = conditions.difficulty();
+        //$$ return difficulty == null ? null : testValue((float) difficulty);
+        //#else
+        Float regional = conditions.regionalDifficulty();
+        return regional == null ? null : testValue(regional);
+        //#endif
     }
 }

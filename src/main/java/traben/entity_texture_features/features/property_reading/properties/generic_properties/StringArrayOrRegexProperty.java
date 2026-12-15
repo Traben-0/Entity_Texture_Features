@@ -119,7 +119,13 @@ public abstract class StringArrayOrRegexProperty extends RandomProperty {
 
     @Override
     public boolean testEntityInternal(ETFEntityRenderState entity) {
-        String entityString = getValueFromEntity(entity);
+        return testValue(getValueFromEntity(entity));
+    }
+
+    /**
+     * Tests a value as found on the entity, also used to test values from spawn conditions.
+     */
+    protected boolean testValue(@Nullable String entityString) {
         if (entityString != null) {
             boolean test = MATCHER.testString(shouldForceLowerCaseCheck() ? entityString.toLowerCase() : entityString);
             if (doPrint) ETFUtils2.logMessage(getPropertyId() + " property value print: [" + entityString + "], returned: " + test + ", can update: " + canPropertyUpdate());

@@ -7,11 +7,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.LightLayer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.ETF;
+import traben.entity_texture_features.compat.edf.ETFDataSync;
 import traben.entity_texture_features.config.screens.skin.ETFConfigScreenSkinTool;
 import traben.entity_texture_features.features.ETFManager;
 import traben.entity_texture_features.features.player.ETFPlayerTexture;
@@ -273,7 +273,8 @@ public final class ETFConfig extends TConfig {
                                 () -> optifine_allowWeirdSkipsInTrueRandom, aBoolean -> optifine_allowWeirdSkipsInTrueRandom = aBoolean, true),
                         new TConfigEntryBoolean("config.entity_texture_features.optifine.prevent_base.title", "config.entity_texture_features.optifine.prevent_base.tooltip",
                                 () -> optifine_preventBaseTextureInOptifineDirectory, aBoolean -> optifine_preventBaseTextureInOptifineDirectory = aBoolean, true)
-                )
+                ),
+                ETFDataSync.getConfigCategory()
         );
     }
 

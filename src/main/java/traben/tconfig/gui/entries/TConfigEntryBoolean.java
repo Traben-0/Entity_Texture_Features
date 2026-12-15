@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 public class TConfigEntryBoolean extends TConfigEntryValue<Boolean> {
 
     private final BooleanButtonWidget widget;
+    private @Nullable Consumer<Boolean> widgetListener = null;
 
 
     public TConfigEntryBoolean(@Translatable String translationKey, @Translatable @Nullable String tooltip, Supplier<Boolean> getter, Consumer<Boolean> setter, boolean defaultValue) {
@@ -33,6 +34,26 @@ public class TConfigEntryBoolean extends TConfigEntryValue<Boolean> {
         return this;
     }
 
+
+    /**
+     * @param listener called with the widget's new value whenever it changes before saving (clicked, reset to its
+     *                 initial value or set to the default), e.g. to update other entries that depend on this one
+     */
+    public TConfigEntryBoolean setWidgetListener(@Nullable Consumer<Boolean> listener) {
+        this.widgetListener = listener;
+        return this;
+    }
+
+    /**
+     * Sets the widget back to the getter's current value, for entries whose getter depends on other widgets.
+     */
+    public void reloadFromGetter() {
+        resetWidgetToInitialValue();
+    }
+
+    private void notifyWidgetListener() {
+        if (widgetListener != null) widgetListener.accept(widget.value);
+    }
 
     @Override
     protected Boolean getValueFromWidget() {
@@ -58,12 +79,14 @@ public class TConfigEntryBoolean extends TConfigEntryValue<Boolean> {
     void setWidgetToDefaultValue() {
         widget.value = defaultValue;
         widget.updateMessage();
+        notifyWidgetListener();
     }
 
     @Override
     void resetWidgetToInitialValue() {
         widget.value = getter.get();
         widget.updateMessage();
+        notifyWidgetListener();
     }
 
     public enum Type {
@@ -115,6 +138,7 @@ public class TConfigEntryBoolean extends TConfigEntryValue<Boolean> {
         ) {
             value = !value;
             updateMessage();
+            notifyWidgetListener();
         }
     }
 }

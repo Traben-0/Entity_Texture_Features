@@ -1,7 +1,11 @@
 package traben.entity_texture_features.features.property_reading.properties.etf_properties;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import traben.entity_texture_features.features.property_reading.properties.RandomProperty;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.utils.ETFEntity;
@@ -41,7 +45,16 @@ public class BiomeTagProperty extends RandomProperty {
         var level = entity.world();
         if (level == null) return fail();
 
-        var biome = level.getBiome(entity.blockPos());
+        return testBiome(level.getBiome(entity.blockPos()));
+    }
+
+    @Override
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        var biome = conditions.biomeHolder(entity.world());
+        return biome == null ? null : testBiome(biome);
+    }
+
+    private boolean testBiome(Holder<Biome> biome) {
         if (biome == null) return fail();
 
         var tagStream = biome.tags();

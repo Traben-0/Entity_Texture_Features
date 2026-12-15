@@ -1,5 +1,9 @@
 package traben.entity_texture_features.features.property_reading.properties.etf_properties.external;
 
+
+
+import org.jetbrains.annotations.Nullable;
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import org.jetbrains.annotations.NotNull;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.SimpleIntegerArrayProperty;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
@@ -35,5 +39,11 @@ public class DifficultyProperty extends SimpleIntegerArrayProperty {
             return entity.world().getDifficulty().getId(); // 0 - 3 in vanilla
         }
         return 0;
+    }
+
+    @Override
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        Integer difficulty = conditions.difficulty();
+        return difficulty == null ? null : testValue(difficulty);
     }
 }

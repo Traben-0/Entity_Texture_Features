@@ -1,5 +1,9 @@
 package traben.entity_texture_features.features.property_reading.properties.etf_properties;
 
+
+
+import org.jetbrains.annotations.Nullable;
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import org.jetbrains.annotations.NotNull;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.SimpleIntegerArrayProperty;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
@@ -35,5 +39,11 @@ public class LightProperty extends SimpleIntegerArrayProperty {
         if (entity == null || entity.world() == null || entity.blockPos() == null) return -1;
 
         return entity.world().getMaxLocalRawBrightness(entity.blockPos());
+    }
+
+    @Override
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        Integer light = conditions.light();
+        return light == null ? null : testValue(light);
     }
 }

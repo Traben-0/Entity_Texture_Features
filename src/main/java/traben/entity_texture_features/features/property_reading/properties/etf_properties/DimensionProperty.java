@@ -1,5 +1,7 @@
 package traben.entity_texture_features.features.property_reading.properties.etf_properties;
 
+
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.features.property_reading.properties.RandomProperty;
@@ -84,5 +86,18 @@ public class DimensionProperty extends StringArrayOrRegexProperty {
         return false;
     }
 
-
+    @Override
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        String type = conditions.dimensionType();
+        if (type == null) return null;
+        // same names as the live check
+        String output = switch (type) {
+            case "minecraft:overworld", "minecraft:overworld_caves" -> "overworld";
+            case "minecraft:the_nether" -> "the_nether";
+            case "minecraft:the_end" -> "the_end";
+            default -> type.endsWith(":overworld_caves") ? "overworld" : type;
+        };
+        if (doPrint) ETFUtils2.logMessage("[Dimension property print, from server spawn conditions]: " + output);
+        return testValue(output);
+    }
 }

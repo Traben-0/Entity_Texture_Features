@@ -1,5 +1,7 @@
 package traben.entity_texture_features.features.property_reading.properties.etf_properties;
 
+
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -22,7 +24,7 @@ public class BlockAboveProperty extends BlocksProperty {
 
     public static BlocksProperty getPropertyOrNull(Properties properties, int propertyNum) {
         try {
-            return new BlockAboveProperty(properties, propertyNum, new String[]{"blockBelow"});
+            return new BlockAboveProperty(properties, propertyNum, new String[]{"blockAbove"});
         } catch (RandomPropertyException e) {
             return null;
         }
@@ -66,6 +68,12 @@ public class BlockAboveProperty extends BlocksProperty {
 
     @Override
     public @NotNull String[] getPropertyIds() {
-        return new String[]{"blockBelow"};
+        return new String[]{"blockAbove"};
+    }
+
+    @Override
+    protected @Nullable BlockState[] getTestingBlocks(ETFSpawnConditions conditions) {
+        var state = conditions.blockAbove();
+        return state == null ? null : new BlockState[]{state};
     }
 }

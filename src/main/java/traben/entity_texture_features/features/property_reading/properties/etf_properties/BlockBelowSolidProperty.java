@@ -1,5 +1,7 @@
 package traben.entity_texture_features.features.property_reading.properties.etf_properties;
 
+
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -67,5 +69,11 @@ public class BlockBelowSolidProperty extends BlocksProperty {
     @Override
     public @NotNull String[] getPropertyIds() {
         return new String[]{"blockBelowSolid"};
+    }
+
+    @Override
+    protected @Nullable BlockState[] getTestingBlocks(ETFSpawnConditions conditions) {
+        var state = conditions.blockBelowSolid();
+        return state == null ? null : new BlockState[]{state};
     }
 }

@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import traben.entity_texture_features.compat.edf.ETFDataSync;
 import traben.entity_texture_features.utils.ETFUtils2;
 import traben.tconfig.TConfig;
 import traben.tconfig.TConfigHandler;
@@ -60,6 +61,9 @@ public abstract class TConfigScreenMain extends TConfigScreen {
                         modIcons.add(icon);
                     }
                 });
+        if (ETFDataSync.isEDFPresent()) {
+            modIcons.add(ETFUtils2.res(ETFDataSync.EDF_MOD_ID, "textures/gui/edf.png"));
+        }
     }
 
     @Override

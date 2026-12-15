@@ -87,7 +87,13 @@ public abstract class SimpleIntegerArrayProperty extends RandomProperty {
 
     @Override
     public boolean testEntityInternal(ETFEntityRenderState entity) {
-        int entityInteger = getValueFromEntity(entity);
+        return testValue(getValueFromEntity(entity));
+    }
+
+    /**
+     * Tests a value as found on the entity, also used to test values from spawn conditions.
+     */
+    protected boolean testValue(int entityInteger) {
         return ARRAY.contains(entityInteger);
     }
 

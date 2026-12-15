@@ -40,7 +40,13 @@ public abstract class NumberRangeFromStringArrayProperty<N extends Number> exten
 
     @Override
     public boolean testEntityInternal(ETFEntityRenderState entity) {
-        N checkValue = getRangeValueFromEntity(entity);
+        return testValue(getRangeValueFromEntity(entity));
+    }
+
+    /**
+     * Tests a value as found on the entity, also used to test values from spawn conditions.
+     */
+    protected boolean testValue(N checkValue) {
         if (checkValue != null){
             for (RangeTester<N> range : ARRAY) {
                 if (range != null && range.isValueWithinRangeOrEqual(checkValue)) {

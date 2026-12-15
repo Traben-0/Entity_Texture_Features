@@ -1,5 +1,9 @@
 package traben.entity_texture_features.features.property_reading.properties.optifine_properties;
 
+
+
+import org.jetbrains.annotations.Nullable;
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import org.jetbrains.annotations.NotNull;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.SimpleIntegerArrayProperty;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
@@ -45,5 +49,11 @@ public class HeightProperty extends SimpleIntegerArrayProperty {
     @Override
     protected int getValueFromEntity(ETFEntityRenderState entity) {
         return entity.blockY();
+    }
+
+    @Override
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        Integer y = conditions.blockY();
+        return y == null ? null : testValue(y);
     }
 }

@@ -4,6 +4,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.ETFApi;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.StringArrayOrRegexProperty;
+import traben.entity_texture_features.compat.edf.ETFSpawnConditions;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.utils.ETFEntity;
 
@@ -174,7 +175,23 @@ public class BlocksProperty extends StringArrayOrRegexProperty {
 
     @Override
     public boolean testEntityInternal(ETFEntityRenderState entity) {
-        BlockState[] entityBlocks = getTestingBlocks(entity);
+        return testBlockStates(getTestingBlocks(entity));
+    }
+
+    @Override
+    protected @Nullable Boolean testSpawnConditions(ETFEntityRenderState entity, ETFSpawnConditions conditions) {
+        if (entity.uuid().getLeastSignificantBits() == ETFApi.ETF_SPAWNER_MARKER || !conditions.hasBlockScans()) return null;
+        return testBlockStates(getTestingBlocks(conditions));
+    }
+
+    /**
+     * The blocks to test from recorded spawn conditions, the counterpart of {@link #getTestingBlocks(ETFEntityRenderState)}.
+     */
+    protected @Nullable BlockState[] getTestingBlocks(ETFSpawnConditions conditions) {
+        return conditions.blocks();
+    }
+
+    protected boolean testBlockStates(@Nullable BlockState[] entityBlocks) {
         if (entityBlocks == null){
             if (doPrint) ETFUtils2.logMessage("Blocks property print result: [false], because null");
             return false;
