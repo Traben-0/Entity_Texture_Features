@@ -32,7 +32,7 @@ public abstract class MixinRenderLayer {
                     "entityNoOutline",
                     "entitySmoothCutout",
                     "entityTranslucent(Lnet/minecraft/resources/ResourceLocation;Z)Lnet/minecraft/client/renderer/RenderType;",
-                    //#if MC < 12103 || MC >= 26.4
+                    //#if MC < 12103 || MC >= 26.3
                     //$$ "entityTranslucentCull",
                     //#endif
                     "entityTranslucentEmissive(Lnet/minecraft/resources/ResourceLocation;Z)Lnet/minecraft/client/renderer/RenderType;",
@@ -42,6 +42,11 @@ public abstract class MixinRenderLayer {
                     "entityCutoutZOffset(Lnet/minecraft/resources/Identifier;Z)Lnet/minecraft/client/renderer/rendertype/RenderType;",
                     "entityCutoutDissolve",
                     "entitySolidZOffsetForward",
+                    //#if MC >= 26.3
+                    //$$ "armorCutoutNoCullGlint", // enchanted armor & elytra
+                    //$$ "entitySolidGlint", // enchanted tridents & shields
+                    //$$ "entityTranslucentEmissive", // lost its boolean overload in 26.3
+                    //#endif
             },
             at = @At(value = "HEAD"),
             index = 0, argsOnly = true)

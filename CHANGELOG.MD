@@ -1,4 +1,9 @@
 
+[7.2.10]
+- fixed random textures not applying to enchanted armor & elytras in 26.3+ (#517)
+- fixed random textures not applying to enchanted tridents & shields in 26.3+
+- fixed random textures not applying to translucent entities (e.g. invisible entities seen in spectator) in 26.3
+
 [7.2.9]
 - added 26.4 support
 - improved the `blocks` property consistency while an entity is jumping or stepping down a block (used to read 'air' momentarily)
