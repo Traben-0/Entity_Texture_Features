@@ -48,7 +48,8 @@ public final class ETFDataSync {
     }
 
     /**
-     * Tells EDF which features ETF currently needs, based on ETF's config. Called on every resource reload (which
+     * Tells EDF which features ETF currently needs, based on ETF's config and on whether EMF (which uses ETF's
+     * properties) is loaded. Called on every resource reload (which
      * includes game start, after every mod initialized) and when ETF's config changes.
      */
     public static void refreshRequests() {

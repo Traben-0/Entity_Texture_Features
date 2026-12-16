@@ -94,11 +94,14 @@ final class EDFBridge {
         ensureListener();
 
         var config = ETF.config().getConfig();
+        // EMF tests its random model rules and nbt() animations with ETF's properties, whatever ETF's texture
+        // settings are, so they need the data even when ETF's custom textures are off
+        boolean emf = ETF.isThisModLoaded("entity_model_features"); //TODO probably move to EMF if it ever needs its own EDF integration
         Set<EDFFeature> features = EnumSet.noneOf(EDFFeature.class);
-        if (config.enableCustomTextures) {
+        if (emf || config.enableCustomTextures) {
             features.add(EDFFeature.SPAWN_CONDITIONS);
             features.add(EDFFeature.ENTITY_NBT);
-            if (config.enableCustomBlockEntities) {
+            if (emf || config.enableCustomBlockEntities) {
                 features.add(EDFFeature.BLOCK_ENTITY_SPAWN_CONDITIONS);
                 features.add(EDFFeature.BLOCK_ENTITY_NAMES);
             }
