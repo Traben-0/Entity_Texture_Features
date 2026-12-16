@@ -18,6 +18,7 @@
     "MixinModelPart",
     "MixinMultiPhase",
     "MixinPackScreen",
+    "MixinPalettedTextureManager",
     "MixinPlayerSkinTexture",
     "MixinRenderLayer",
     "MixinSpriteIdentifier",

@@ -234,9 +234,10 @@ public class ETFTexture {
     private void setupEmissives() {
         ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
 
+        var baseResource = getResourceOrModifyForTrims(resourceManager);
+        if (baseResource.isEmpty()) return;
+
         for (String suffix : ETFManager.getInstance().EMISSIVE_SUFFIX_LIST) {
-            var baseResource = getResourceOrModifyForTrims(resourceManager);
-            if (baseResource.isEmpty()) continue;
 
             ResourceLocation emissiveId = ETFUtils2.replaceIdentifier(thisIdentifier, ".png", suffix + ".png");
             Optional<Resource> emissiveResource = resourceManager.getResource(emissiveId);
@@ -310,9 +311,19 @@ public class ETFTexture {
             //create this armor trim as an identifier because fuck Sprites, all my homies hate Sprites
 
             //try get an armor trims base texture just to match what texture pack level it is
-            PackResources pack;
-            vanillaR1 = resourceManager.getResource(ETFUtils2.res(thisIdentifier.getNamespace(), thisIdentifier.getPath().replaceAll("_(.*?)(?=\\.png)", "")));
-            pack = vanillaR1.map(Resource::source)
+            //the material suffix is appended to the pattern texture name with an underscore, e.g. "coast_gold" or
+            // "coast_gold_darker" (or "coast_leggings_gold" prior to 1.21.2), but both the pattern and material names
+            // can contain underscores themselves, so try each split of the file name, longest base name first.
+            //only the file name is considered as the folder can also contain underscores, e.g. "humanoid_leggings"
+            String path = thisIdentifier.getPath();
+            int fileStart = path.lastIndexOf('/') + 1;
+            String folder = path.substring(0, fileStart);
+            String fileName = path.substring(fileStart, path.length() - 4);//remove .png
+            vanillaR1 = Optional.empty();
+            for (int underscore = fileName.lastIndexOf('_'); underscore > 0 && vanillaR1.isEmpty(); underscore = fileName.lastIndexOf('_', underscore - 1)) {
+                vanillaR1 = resourceManager.getResource(ETFUtils2.res(thisIdentifier.getNamespace(), folder + fileName.substring(0, underscore) + ".png"));
+            }
+            PackResources pack = vanillaR1.map(Resource::source)
                     .orElseGet(() -> Minecraft.getInstance().getVanillaPackResources()
                             //#if MC >= 26.3
                             //$$ .fullResources()
@@ -386,6 +397,23 @@ public class ETFTexture {
 
     public boolean isEnchanted() {
         return this.enchantIdentifier != null;
+    }
+
+    private Boolean isEquipmentLayer = null;
+
+    /**
+     * Equipment layers such as armor and armor trims are rendered with the view offset z layering transform, which
+     * draws them slightly towards the camera so they do not z-fight with each other.
+     * Overlays of these textures must use the same layering, otherwise they are hidden behind the layer they overlay.
+     */
+    public boolean isEquipmentLayer() {
+        if (isEquipmentLayer == null) {
+            String path = thisIdentifier == null ? "" : thisIdentifier.getPath();
+            isEquipmentLayer = path.startsWith("textures/trims/")
+                    || path.startsWith("textures/entity/equipment/")//1.21.2+
+                    || path.startsWith("textures/models/armor/");//prior to 1.21.2
+        }
+        return isEquipmentLayer;
     }
 
     public boolean canPatch() {

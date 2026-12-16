@@ -3,6 +3,11 @@
 - fixed random textures not applying to enchanted armor & elytras in 26.3+ (#517)
 - fixed random textures not applying to enchanted tridents & shields in 26.3+
 - fixed random textures not applying to translucent entities (e.g. invisible entities seen in spectator) in 26.3
+- fixed emissive armor trim textures not rendering, e.g. `textures/trims/entity/humanoid/coast_gold_e.png`
+- fixed emissive armor trim textures not rendering on leggings, or for trim materials containing an underscore e.g. `gold_darker`
+- fixed emissive armor & trim textures being hidden behind the armor layer they overlay
+- added emissive armor trim support for 26.3+, using the same texture paths as previous versions
+- fixed some issues with normal emissive armor
 
 [7.2.9]
 - added 26.4 support

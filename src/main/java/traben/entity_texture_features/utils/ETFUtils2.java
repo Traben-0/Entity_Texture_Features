@@ -229,6 +229,14 @@ public abstract class ETFUtils2 {
             ETFState.pushRenderLayerModifyState(false);
 
             VertexConsumer emissiveConsumer = provider.getBuffer(
+                    // equipment layers (armor & trims) are offset towards the camera, use the same layering to match depth
+                    texture.isEquipmentLayer() ?
+                            //#if MC>= 12111
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes
+                            //#else
+                            RenderType
+                            //#endif
+                                    .armorCutoutNoCull(emissive) :
                     ETFState.canRenderInBrightMode() ?
 
                             //#if MC>= 12111
