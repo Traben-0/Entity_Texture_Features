@@ -3,6 +3,7 @@ package traben.entity_texture_features.features.property_reading.properties.etf_
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import traben.entity_texture_features.features.property_reading.properties.optifine_properties.NBTProperty;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.utils.ETFEntity;
@@ -20,6 +21,12 @@ public class NBTClientProperty extends NBTProperty {
         } catch (RandomPropertyException e) {
             return null;
         }
+    }
+
+    @Override
+    protected EntityType<?> getNBTEntityType(final ETFEntityRenderState entity) {
+        var player = Minecraft.getInstance().player;
+        return player == null ? null : player.getType();
     }
 
     @Override

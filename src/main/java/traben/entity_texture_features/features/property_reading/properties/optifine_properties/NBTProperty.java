@@ -3,6 +3,7 @@ package traben.entity_texture_features.features.property_reading.properties.opti
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.ETF;
+import traben.entity_texture_features.compat.edf.ETFDataSync;
 import traben.entity_texture_features.features.property_reading.properties.RandomProperty;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.SimpleIntegerArrayProperty;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.StringArrayOrRegexProperty;
@@ -24,6 +25,7 @@ import java.util.function.Function;
 
 import net.minecraft.nbt.CollectionTag;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.Tag;
 
@@ -32,6 +34,8 @@ import static traben.entity_texture_features.features.property_reading.propertie
 public class NBTProperty extends RandomProperty {
 
     private final Map<String, NBTTester> NBT_MAP;
+    /** the top level keys tested, e.g. "Inventory" for "Inventory.0.id" */
+    private final Set<String> topLevelKeys = new HashSet<>();
     private boolean printAll = false;
 
     private final String prefix;
@@ -56,6 +60,17 @@ public class NBTProperty extends RandomProperty {
             }
         }
         if (NBT_MAP.isEmpty()) throw new RandomPropertyException("NBT failed as the final testing map was empty");
+        for (String nbtName : NBT_MAP.keySet()) {
+            int dot = nbtName.indexOf('.');
+            topLevelKeys.add(dot == -1 ? nbtName : nbtName.substring(0, dot));
+        }
+    }
+
+    /**
+     * @return the type of the entity whose NBT this property tests, or null if none (block entities)
+     */
+    protected @Nullable EntityType<?> getNBTEntityType(ETFEntityRenderState entity) {
+        return entity.isBlockEntity() ? null : entity.entityType();
     }
 
     public static NBTProperty getPropertyOrNull(Properties properties, int propertyNum) {
@@ -95,6 +110,9 @@ public class NBTProperty extends RandomProperty {
             }
             return false;
         }
+
+        // if the server syncs any tested key, have it sync them for this entity type, they are merged into the NBT
+        ETFDataSync.subscribeEntityNbt(getNBTEntityType(entity), topLevelKeys);
 
         CompoundTag entityNBT;
         try {

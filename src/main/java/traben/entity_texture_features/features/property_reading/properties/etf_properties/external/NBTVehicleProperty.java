@@ -2,6 +2,7 @@ package traben.entity_texture_features.features.property_reading.properties.etf_
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import traben.entity_texture_features.features.property_reading.properties.optifine_properties.NBTProperty;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.utils.ETFEntity;
@@ -19,6 +20,14 @@ public class NBTVehicleProperty extends NBTProperty {
         } catch (RandomPropertyException e) {
             return null;
         }
+    }
+
+    @Override
+    protected EntityType<?> getNBTEntityType(final ETFEntityRenderState entity) {
+        if (entity != null && entity.entity() instanceof Entity e && e.getVehicle() != null) {
+            return e.getVehicle().getType();
+        }
+        return null;
     }
 
     @Override

@@ -1,13 +1,18 @@
 package traben.entity_texture_features.compat.edf;
 
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityType;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.ETF;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.tconfig.gui.entries.TConfigEntryCategory;
 
+import java.util.Set;
+import java.util.UUID;
+
 /**
  * ETF's side of the optional Entity Data Features (EDF) connection, EDF syncs server side data (currently spawn
- * conditions and block entity names) to the client.
+ * conditions, block entity names and whitelisted entity NBT) to the client.
  * <p>
  * This class never references EDF, it is safe to call whether or not EDF is installed. Every EDF reference lives in
  * {@link EDFBridge}, which is only class-loaded once EDF is confirmed present.
@@ -50,6 +55,36 @@ public final class ETFDataSync {
         if (!isEDFPresent()) return;
         try {
             EDFBridge.requestFeatures();
+        } catch (Throwable e) {
+            disable(e);
+        }
+    }
+
+    /**
+     * Adds the NBT the server syncs for this entity to the client's copy, for the nbt property: only the keys the
+     * server whitelists (by default command tags and status effects), which vanilla never sends to clients. The
+     * server's values replace the client's for those keys. Does nothing without data (no EDF, server without EDF,
+     * user disabled it, or the entity has none of the keys).
+     */
+    public static void mergeServerNbt(UUID entityUuid, CompoundTag clientNbt) {
+        if (clientNbt == null || !isEDFPresent()) return;
+        try {
+            EDFBridge.mergeServerNbt(entityUuid, clientNbt);
+        } catch (Throwable e) {
+            disable(e);
+        }
+    }
+
+    /**
+     * Has the server sync its whitelisted NBT for entities of this type, if it whitelists any of the given keys. Cheap
+     * enough to call on every nbt property test.
+     *
+     * @param topLevelKeys the top level NBT keys a property tests
+     */
+    public static void subscribeEntityNbt(@Nullable EntityType<?> type, Set<String> topLevelKeys) {
+        if (type == null || !isEDFPresent()) return;
+        try {
+            EDFBridge.subscribeEntityNbt(type, topLevelKeys);
         } catch (Throwable e) {
             disable(e);
         }

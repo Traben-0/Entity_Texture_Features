@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import traben.entity_texture_features.compat.edf.ETFDataSync;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.features.state.ETFState;
 import traben.entity_texture_features.utils.ETFEntity;
@@ -187,6 +188,9 @@ public abstract class MixinEntity implements ETFEntity {
                 tag.putString("id", EntityType.getKey(getType()).toString());
             } catch (Exception ignore) { }
         }
+
+        // the keys only the server knows (command tags, status effects...), when Entity Data Features syncs them
+        ETFDataSync.mergeServerNbt(getUUID(), tag);
 
         return tag;
     }

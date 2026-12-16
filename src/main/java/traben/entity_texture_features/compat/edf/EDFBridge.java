@@ -2,6 +2,8 @@ package traben.entity_texture_features.compat.edf;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_data_features.api.EDFApi;
@@ -20,7 +22,9 @@ import traben.tconfig.gui.entries.TConfigEntryText;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -40,6 +44,12 @@ final class EDFBridge {
         public void onEntitySnapshot(UUID entityUuid, EDFSnapshot snapshot) {
             // usually arrives before the entity, but entities the client already tracked when syncing began get
             // theirs late, drop whatever ETF decided for them without it
+            ETFLruCache.removeEntityFromAllCaches(entityUuid);
+        }
+
+        @Override
+        public void onEntityNbt(UUID entityUuid) {
+            // usually arrives before the entity, but also whenever its whitelisted NBT changes
             ETFLruCache.removeEntityFromAllCaches(entityUuid);
         }
 
@@ -87,12 +97,44 @@ final class EDFBridge {
         Set<EDFFeature> features = EnumSet.noneOf(EDFFeature.class);
         if (config.enableCustomTextures) {
             features.add(EDFFeature.SPAWN_CONDITIONS);
+            features.add(EDFFeature.ENTITY_NBT);
             if (config.enableCustomBlockEntities) {
                 features.add(EDFFeature.BLOCK_ENTITY_SPAWN_CONDITIONS);
                 features.add(EDFFeature.BLOCK_ENTITY_NAMES);
             }
         }
         EDFApi.get().requestFeatures(ETF.MOD_ID, features);
+    }
+
+    // building an entity type's id string on every property test would be wasteful
+    private static final Map<EntityType<?>, String> ENTITY_TYPE_IDS = new IdentityHashMap<>();
+
+    static void subscribeEntityNbt(EntityType<?> type, Set<String> topLevelKeys) {
+        var edf = EDFApi.get();
+        Set<String> serverKeys = edf.getServerEntityNbtKeys();
+        if (serverKeys.isEmpty()) return;
+        for (String key : topLevelKeys) {
+            if (serverKeys.contains(key)) {
+                edf.subscribeEntityNbt(ENTITY_TYPE_IDS.computeIfAbsent(type, t -> EntityType.getKey(t).toString()));
+                return;
+            }
+        }
+    }
+
+    static void mergeServerNbt(UUID entityUuid, CompoundTag clientNbt) {
+        ensureListener();
+        if (!(EDFApi.get().getEntityNbt(entityUuid) instanceof CompoundTag serverNbt)) return;
+        // EDF's tag is shared, its values are only read by the nbt property, never modified
+        for (String key :
+                //#if MC >= 12105
+                serverNbt.keySet()
+                //#else
+                //$$ serverNbt.getAllKeys()
+                //#endif
+        ) {
+            var value = serverNbt.get(key);
+            if (value != null) clientNbt.put(key, value);
+        }
     }
 
     // the name property can ask about every block entity each frame, so the level's id string is built once
