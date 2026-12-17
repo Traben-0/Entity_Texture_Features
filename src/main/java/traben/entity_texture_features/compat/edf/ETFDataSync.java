@@ -18,8 +18,8 @@ import java.util.UUID;
  * {@link EDFBridge}, which is only class-loaded once EDF is confirmed present.
  * <p>
  * EMF and ESF will need their own copy of this bridge pattern: EMF to request {@code SPAWN_CONDITIONS} for its own
- * random model properties (sharing ETF's results where it already defers to ETF's property code), ESF for the
- * planned {@code SOUND_SOURCES} feature.
+ * random model properties (sharing ETF's results where it already defers to ETF's property code). ESF has its
+ * own, in its compat.edf package, for {@code SOUND_SOURCES}.
  */
 public final class ETFDataSync {
 
