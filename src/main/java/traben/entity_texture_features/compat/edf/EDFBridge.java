@@ -3,9 +3,11 @@ package traben.entity_texture_features.compat.edf;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
+import traben.entity_data_features.api.EDFAccess;
 import traben.entity_data_features.api.EDFApi;
 import traben.entity_data_features.api.EDFFeature;
 import traben.entity_data_features.api.EDFListener;
@@ -188,13 +190,16 @@ final class EDFBridge {
     static TConfigEntryCategory createConfigCategory() {
         var access = EDFApi.get();
         var category = new TConfigEntryCategory("config.entity_texture_features.edf.title", "config.entity_texture_features.edf.tooltip");
-        category.add(new TConfigEntryText(switch (access.getStatus()) {
-            case ACTIVE -> "config.entity_texture_features.edf.status.active";
-            case INACTIVE -> "config.entity_texture_features.edf.status.inactive";
-            case SERVER_MISSING -> "config.entity_texture_features.edf.status.server_missing";
-            case CONNECTING -> "config.entity_texture_features.edf.status.connecting";
-            case NOT_CONNECTED -> "config.entity_texture_features.edf.status.not_connected";
-        }));
+        category.add(new TConfigEntryText(
+                switch (access.getStatus()) {
+                    case ACTIVE -> "config.entity_texture_features.edf.status.active";
+                    case INACTIVE -> "config.entity_texture_features.edf.status.inactive";
+                    case SERVER_MISSING -> "config.entity_texture_features.edf.status.server_missing";
+                    case CONNECTING -> "config.entity_texture_features.edf.status.connecting";
+                    case NOT_CONNECTED -> "config.entity_texture_features.edf.status.not_connected";
+                },
+                serverInfoTooltip(access)
+        ));
 
         boolean inWorld = access.getStatus() != EDFSyncStatus.NOT_CONNECTED;
         // the toggle's live (unsaved) value, the feature toggles read and write the settings it points at
@@ -235,6 +240,44 @@ final class EDFBridge {
             category.add(entry);
         }
         return category;
+    }
+
+    /**
+     * Lists what the server's hello allowed, the features and the whitelisted top level entity NBT keys, or explains
+     * why there is no server response to describe.
+     */
+    private static Component serverInfoTooltip(EDFAccess access) {
+        switch (access.getStatus()) {
+            case SERVER_MISSING -> {
+                return Component.translatable("config.entity_texture_features.edf.server_info.server_missing");
+            }
+            case CONNECTING -> {
+                return Component.translatable("config.entity_texture_features.edf.server_info.connecting");
+            }
+            case NOT_CONNECTED -> {
+                return Component.translatable("config.entity_texture_features.edf.server_info.not_connected");
+            }
+            default -> {
+            }
+        }
+
+        var tooltip = Component.translatable("config.entity_texture_features.edf.server_info.features");
+        boolean anyFeature = false;
+        for (EDFFeature feature : EDFFeature.values()) {
+            if (!access.isFeatureAllowedByServer(feature)) continue;
+            anyFeature = true;
+            tooltip.append("\n - ").append(Component.translatable("config.entity_texture_features.edf.feature." + feature.id()));
+        }
+        if (!anyFeature) tooltip.append("\n - ").append(Component.translatable("config.entity_texture_features.edf.server_info.none"));
+
+        tooltip.append("\n\n").append(Component.translatable("config.entity_texture_features.edf.server_info.nbt"));
+        Set<String> nbtKeys = access.getServerEntityNbtKeys();
+        if (nbtKeys.isEmpty()) {
+            tooltip.append("\n - ").append(Component.translatable("config.entity_texture_features.edf.server_info.none"));
+        } else {
+            nbtKeys.stream().sorted().forEach(key -> tooltip.append("\n - " + key));
+        }
+        return tooltip;
     }
 
     private static boolean hasServerOverrides() {

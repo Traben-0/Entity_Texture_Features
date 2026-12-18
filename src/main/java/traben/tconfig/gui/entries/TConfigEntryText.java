@@ -1,6 +1,8 @@
 package traben.tconfig.gui.entries;
 
 import com.demonwav.mcdev.annotations.Translatable;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.gui.components.Tooltip;
 import traben.entity_texture_features.ETF;
 
 import java.util.ArrayList;
@@ -11,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 
@@ -26,6 +29,15 @@ public class TConfigEntryText extends TConfigEntry {
 
     public TConfigEntryText(@Translatable final String text) {
         this(text, TextAlignment.CENTER);
+    }
+
+    public TConfigEntryText(@Translatable final String text, @Translatable final String tooltip) {
+        this(text, ETF.getTextFromTranslation(tooltip));
+    }
+
+    public TConfigEntryText(@Translatable final String text, @Nullable final Component tooltip) {
+        this(text, TextAlignment.CENTER);
+        if (tooltip != null) widget.setTooltip(Tooltip.create(tooltip));
     }
 
     @SuppressWarnings("unused")
