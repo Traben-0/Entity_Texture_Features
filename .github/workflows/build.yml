@@ -20,5 +20,18 @@ jobs:
           distribution: temurin
           java-version: 25
 
+      # Entity Data Features API, ETF/ESF compile against it, it isn't on any public maven so publish it to mavenLocal
+      - name: checkout Entity Data Features
+        uses: actions/checkout@v4
+        with:
+          repository: Traben-0/Entity_Data_Features
+          path: edf
+
+      - name: publish Entity Data Features API to mavenLocal
+        working-directory: edf
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :api:publishToMavenLocal --configure-on-demand
+
       # Build the mod
       - run: ./gradlew build
