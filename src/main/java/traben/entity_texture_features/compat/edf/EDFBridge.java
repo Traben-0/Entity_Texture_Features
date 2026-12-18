@@ -277,7 +277,7 @@ final class EDFBridge {
         } else {
             nbtKeys.stream().sorted().forEach(key -> tooltip.append("\n - " + key));
         }
-        return tooltip;
+        return tooltip.append("\n").append(Component.translatable("config.entity_texture_features.edf.server_info.command"));
     }
 
     private static boolean hasServerOverrides() {
