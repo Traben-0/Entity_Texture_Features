@@ -1,4 +1,4 @@
-[??]
+[7.2.11]
 - the config screen search bar is now case insensitive
 - eye textures can now fallback to using the base textures properties if they dont have one themselves
 - fixed random & emissive textures not working for some block entities
