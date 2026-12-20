@@ -11,6 +11,7 @@ import traben.tconfig.gui.entries.TConfigEntry;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Locale;
 
 public class TConfigScreenList extends TConfigScreen {
 
@@ -95,8 +96,9 @@ public class TConfigScreenList extends TConfigScreen {
         if (searchText.isBlank()) {
             initList(options);
         } else {
+            String lowerSearch = searchText.strip().toLowerCase(Locale.ROOT);
             Arrays.stream(options)
-                    .filter((it)-> it.getText().getString().contains(searchText))
+                    .filter((it)-> it.getText().getString().toLowerCase(Locale.ROOT).contains(lowerSearch))
                     .forEach(list::add);
             initList(list.toArray(new TConfigEntry[0]));
         }
