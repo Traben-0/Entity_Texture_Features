@@ -487,7 +487,10 @@ public final class ETFApi {
                     && vanillaIdentifier.getPath().endsWith(".png")
                     && "minecraft".equals(vanillaIdentifier.getNamespace())
                     && vanillaIdentifier.getPath().contains("_")) {
-                String vanId = vanillaIdentifier.getPath().replaceAll("_(tame|angry|nectar|shooting|cold)", "");
+                String vanId = vanillaIdentifier.getPath()
+                        .replaceAll("_(tame|angry|nectar|shooting|cold)", "")
+                        // eye layers can share the parent's properties, e.g. copper_golem_eyes.png -> copper_golem.properties, like OptiFine
+                        .replaceFirst("_eyes\\.png$", ".png");
                 optifine = PropertiesRandomProvider.of(ETFUtils2.res(vanId.replace(".png", ".properties")), ETFUtils2.res(vanId), suffixKeyName);
             }
 
