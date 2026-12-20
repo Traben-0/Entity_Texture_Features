@@ -22,6 +22,7 @@
     "MixinPlayerSkinTexture",
     "MixinRenderLayer",
     "MixinSpriteIdentifier",
+    "MixinTextureManager",
     "accessor.TooltipAccessor",
     "entity.block.MixinMobSpawnerLogic",
     "entity.block.MixinSkullBlockEntityRenderer",

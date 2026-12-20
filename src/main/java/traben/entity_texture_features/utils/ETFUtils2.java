@@ -578,6 +578,14 @@ public abstract class ETFUtils2 {
     //$$     if (old != null) old.close();
     //$$ }
     //$$
+    //$$ // ExternalTextureProvider never closes the texture it was given, so ETF closes its own when the texture manager closes
+    //$$ public static void closeRegisteredTextures() {
+    //$$     REGISTERED_TEXTURES.values().forEach(TextureResources::close);
+    //$$     REGISTERED_TEXTURES.clear();
+    //$$     REGISTERED_IMAGES.values().forEach(NativeImage::close);
+    //$$     REGISTERED_IMAGES.clear();
+    //$$ }
+    //$$
     //$$ public static boolean hasRegisteredNativeImage(@Nullable Identifier identifier) {
     //$$     return identifier != null && REGISTERED_IMAGES.containsKey(identifier);
     //$$ }

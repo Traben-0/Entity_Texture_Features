@@ -73,7 +73,9 @@ public abstract class MixinModelPart {
                     //the same ETFVertexConsumer down stream
                     RenderType layer = etfVertexConsumer.etf$getRenderLayer();
                     //are these render required objects valid?
-                    if (provider != null && layer != null) {
+                    //outline layers only draw the glowing silhouette, the overlay layers must not be requested there
+                    //as they are depth tested and the outline pass has no depth target (null pipeline crash on vulkan)
+                    if (provider != null && layer != null && !layer.isOutline()) {
                         //attempt special renders as eager OR checks
                         ETFUtils2.RenderMethodForOverlay renderer = (a, b) -> render(matrices, a, b, overlay,
                                 //#if MC < 12100

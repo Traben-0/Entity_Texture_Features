@@ -102,7 +102,8 @@ public abstract class MixinCustomizableModelPart {
                     if (texture != null && (texture.isEmissive() || texture.isEnchanted())) {
                         URenderTypeToVertexConsumer provider = etfVertexConsumer.etf$getProvider();
                         RenderType layer = etfVertexConsumer.etf$getRenderLayer();
-                        if (provider != null && layer != null) {
+                        // no overlays in the outline pass, see MixinModelPart
+                        if (provider != null && layer != null && !layer.isOutline()) {
                             //attempt special renders as eager OR checks
                             ETFUtils2.RenderMethodForOverlay renderer =
                                     (a, b) -> render(vanillaModel, poseStack, a, b, overlay,
