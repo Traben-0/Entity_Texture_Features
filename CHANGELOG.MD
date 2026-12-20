@@ -1,3 +1,6 @@
+[??]
+- the config screen search bar is now case insensitive
+- eye textures can now fallback to using the base textures properties if they dont have one themselves
 
 [7.2.10]
 - fixed random textures not applying to enchanted armor & elytras in 26.3+ (#517)
