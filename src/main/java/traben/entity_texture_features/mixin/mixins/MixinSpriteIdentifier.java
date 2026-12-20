@@ -2,7 +2,6 @@ package traben.entity_texture_features.mixin.mixins;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -11,8 +10,6 @@ import traben.entity_texture_features.features.state.ETFState;
 import traben.entity_texture_features.features.texture_handlers.ETFTexture;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 import net.minecraft.client.renderer.RenderType;
@@ -26,23 +23,8 @@ import traben.entity_texture_features.utils.ETFUtils2;
 @Mixin(Material.class)
 //#endif
 public class MixinSpriteIdentifier {
-    //TODO really needs a look at
+// 26.2+ no longer creates the buffer here, see Mixin_ModelRenderer for the 26.2+ equivalent
 //#if MC < 26.2
-    @Unique
-    private static final Map<ResourceLocation, ResourceLocation> etf$ACTUAL_TEXTURES = new ConcurrentHashMap<>();
-
-    @Unique
-    private static boolean etf$isStandardPath(String path) {
-        for (int i = 0; i < path.length(); i++) {
-            char c = path.charAt(i);
-            if (!(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9')
-                    && c != '_' && c != '-' && c != '.' && c != '/') {
-                return false;
-            }
-        }
-        return true;
-    }
-
     @Inject(method =
             //#if MC >= 26.1
             //$$ {
@@ -60,23 +42,8 @@ public class MixinSpriteIdentifier {
                                       @Local(argsOnly = true) Function<ResourceLocation, RenderType> layerFactory) {
 
         if (cir.getReturnValue() instanceof SpriteCoordinateExpander spriteTexturedVertexConsumer) {
-            ResourceLocation rawId = spriteTexturedVertexConsumer.sprite.contents().name();
-
             //infer actual texture
-            ResourceLocation actualTexture = etf$ACTUAL_TEXTURES.get(rawId);
-            if (actualTexture == null) {
-                if (rawId.toString().endsWith(".png")) {
-                    actualTexture = rawId;
-                } else {
-                    //todo check all block entities follow this logic? i know chests, shulker boxes, and beds do
-                    actualTexture = ETFUtils2.res(rawId.getNamespace(), "textures/" + rawId.getPath() + ".png");
-                    // Nonstandard paths depend on the current illegal-path support setting.
-                    if (etf$isStandardPath(rawId.getPath())) {
-                        etf$ACTUAL_TEXTURES.put(rawId, actualTexture);
-                    }
-                }
-            }
-
+            ResourceLocation actualTexture = ETFUtils2.getTextureOfSprite(spriteTexturedVertexConsumer.sprite.contents().name());
 
             ETFTexture texture = ETFManager.getInstance().getETFTextureVariant(actualTexture, ETFState.state());
 

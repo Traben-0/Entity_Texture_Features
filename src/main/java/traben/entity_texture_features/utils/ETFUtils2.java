@@ -94,6 +94,39 @@ public abstract class ETFUtils2 {
         //#endif
     }
 
+    private static final Map<ResourceLocation, ResourceLocation> SPRITE_TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Infers the texture file an atlas sprite was stitched from,
+     * e.g. {@code minecraft:entity/shulker/shulker_red} -> {@code minecraft:textures/entity/shulker/shulker_red.png}.
+     * <p>
+     * This holds for the block entity atlases (chests, shulker boxes, beds, decorated pots, etc.).
+     */
+    public static @NotNull ResourceLocation getTextureOfSprite(@NotNull ResourceLocation spriteName) {
+        ResourceLocation texture = SPRITE_TEXTURES.get(spriteName);
+        if (texture != null) return texture;
+
+        if (spriteName.getPath().endsWith(".png")) return spriteName;
+
+        texture = res(spriteName.getNamespace(), "textures/" + spriteName.getPath() + ".png");
+        // Nonstandard paths depend on the current illegal-path support setting, so don't cache those.
+        if (isStandardPath(spriteName.getPath())) {
+            SPRITE_TEXTURES.put(spriteName, texture);
+        }
+        return texture;
+    }
+
+    private static boolean isStandardPath(String path) {
+        for (int i = 0; i < path.length(); i++) {
+            char c = path.charAt(i);
+            if (!(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9')
+                    && c != '_' && c != '-' && c != '.' && c != '/') {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public static void setPixel(NativeImage image, int x, int y, int color) {
         //#if MC >= 12103
         image.setPixel(x, y, ARGB.toABGR(color));
