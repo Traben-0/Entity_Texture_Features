@@ -18,6 +18,7 @@ import traben.entity_texture_features.ETF;
 import traben.entity_texture_features.config.ETFConfigWarning;
 import traben.entity_texture_features.config.ETFConfigWarnings;
 import traben.entity_texture_features.features.ETFManager;
+import traben.entity_texture_features.features.texture_handlers.VariantResources;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.features.state.ETFState;
 import traben.entity_texture_features.features.texture_handlers.ETFTexture;
@@ -34,6 +35,7 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.regex.Pattern;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.ResourceLocationException;
@@ -381,13 +383,16 @@ public abstract class ETFUtils2 {
         return identifier.equals(changed) ? null : changed;
     }
 
+    private static final Pattern NUMBERED_PNG = Pattern.compile("\\D+\\d+\\.png");
+
     @NotNull
     public static String addVariantNumberSuffix(String identifierString, int variant) {
         if (variant < 2) return identifierString;
 
         String file = identifierString.endsWith(".png") ? "png" : identifierString.substring(identifierString.lastIndexOf('.') + 1);
 
-        if (identifierString.matches("\\D+\\d+\\." + file)) {
+        if ("png".equals(file) ? NUMBERED_PNG.matcher(identifierString).matches()
+                : identifierString.matches("\\D+\\d+\\." + file)) {
             return identifierString.replace("." + file, "." + variant + "." + file);
         }
         return identifierString.replace("." + file, variant + "." + file);
@@ -443,7 +448,7 @@ public abstract class ETFUtils2 {
     @Nullable
     public static Properties readAndReturnPropertiesElseNull(ResourceLocation path) {
         Properties props = new Properties();
-        try (InputStream in = Minecraft.getInstance().getResourceManager().getResource(path).get().open()) {
+        try (InputStream in = VariantResources.lookup(Minecraft.getInstance().getResourceManager(), path).get().open()) {
             loadProperties(props, in);
             return props;
         } catch (Exception e) {

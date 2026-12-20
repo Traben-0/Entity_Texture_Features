@@ -480,7 +480,8 @@ public final class ETFApi {
             //get optifine property provider or null
             PropertiesRandomProvider optifine = PropertiesRandomProvider.of(propertiesFileIdentifier, vanillaIdentifier, suffixKeyName);
             //get true random provider or null
-            TrueRandomProvider random = ETFState.onlyRandomizeViaPropertiesFiles ? null : TrueRandomProvider.of(vanillaIdentifier);
+            TrueRandomProvider random = ETFState.onlyRandomizeViaPropertiesFiles ? null
+                    : TrueRandomProvider.of(vanillaIdentifier, optifine);
 
             //try fallback property if null
             if (optifine == null
