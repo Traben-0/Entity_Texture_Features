@@ -70,9 +70,9 @@ public class ETFTexture {
         this.thisIdentifier = variantIdentifier;
 
         if (variantIdentifier.getPath().endsWith(".png")) {
-            setupBlinking();
-            // Both suffix checks need the same base pack, including the trim pattern fallback.
             ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
+            setupBlinking(resourceManager);
+            // Both suffix checks need the same base pack, including the trim pattern fallback.
             var baseResource = getResourceOrModifyForTrims(resourceManager);
             setupEmissives(resourceManager, baseResource);
             setupEnchants(resourceManager, baseResource);
@@ -192,10 +192,9 @@ public class ETFTexture {
     }
 
 
-    private void setupBlinking() {
+    private void setupBlinking(ResourceManager resourceManager) {
         if (!ETF.config().getConfig().enableBlinking) return;
 
-        ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
         Optional<Resource> vanillaR1 = resourceManager.getResource(thisIdentifier);
         if (vanillaR1.isEmpty()) return;
 
