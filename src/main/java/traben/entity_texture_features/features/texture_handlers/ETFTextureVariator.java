@@ -13,19 +13,23 @@ import traben.entity_texture_features.utils.ETFUtils2;
 
 import java.util.*;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import traben.entity_texture_features.utils.ScopedResourceManagerCache;
 
 public abstract class ETFTextureVariator {
 
 
     public static @NotNull ETFTextureVariator of(@NotNull final ResourceLocation vanillaIdentifier) {
-        ETFApi.ETFVariantSuffixProvider variantProvider = ETFApi.ETFVariantSuffixProvider.getVariantProviderOrNull(
-                ETFUtils2.replaceIdentifier(vanillaIdentifier, ".png", ".properties"),
-                vanillaIdentifier, "skins", "textures");
-        if (variantProvider != null) {
-            return new ETFTextureMultiple(vanillaIdentifier, variantProvider);
+        try (var ignored = new ScopedResourceManagerCache(Minecraft.getInstance().getResourceManager())) {
+            ETFApi.ETFVariantSuffixProvider variantProvider = ETFApi.ETFVariantSuffixProvider.getVariantProviderOrNull(
+                    ETFUtils2.replaceIdentifier(vanillaIdentifier, ".png", ".properties"),
+                    vanillaIdentifier, "skins", "textures");
+            if (variantProvider != null) {
+                return new ETFTextureMultiple(vanillaIdentifier, variantProvider);
+            }
+            return new ETFTextureSingleton(vanillaIdentifier);
         }
-        return new ETFTextureSingleton(vanillaIdentifier);
     }
 
     public ETFTexture getVariantOf(@NotNull ETFEntityRenderState entity) {

@@ -7,6 +7,8 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.ETF;
 import traben.entity_texture_features.ETFApi;
+import traben.entity_texture_features.features.ETFManager;
+import traben.entity_texture_features.utils.ScopedResourceManagerCache;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.features.texture_handlers.ETFDirectory;
 import traben.entity_texture_features.utils.ETFEntity;
@@ -35,16 +37,27 @@ public class TrueRandomProvider implements ETFApi.ETFVariantSuffixProvider {
 
     @Nullable
     public static TrueRandomProvider of(ResourceLocation vanillaIdentifier) {
+        return of(vanillaIdentifier, null);
+    }
+
+    @Nullable
+    public static TrueRandomProvider of(ResourceLocation vanillaIdentifier, @Nullable PropertiesRandomProvider properties) {
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
 
         ResourceLocation second = ETFDirectory.getDirectoryVersionOf(ETFUtils2.addVariantNumberSuffix(vanillaIdentifier, 2));
         if (second == null) return null;
 
-        @Nullable String secondPack = resources.getResource(second).map(Resource::sourcePackId).orElse(null);
-        @Nullable String vanillaPack = resources.getResource(vanillaIdentifier).map(Resource::sourcePackId).orElse(null);
+        @Nullable String secondPack = ScopedResourceManagerCache.lookup(resources, second).map(Resource::sourcePackId).orElse(null);
+        @Nullable String vanillaPack = ScopedResourceManagerCache.lookup(resources, vanillaIdentifier).map(Resource::sourcePackId).orElse(null);
 
         if (secondPack == null || !secondPack.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(secondPack, vanillaPack))) {
             return null;
+        }
+        // Only texture 2 sets this provider's priority. Later suffixes cannot change the winner.
+        if (properties != null) {
+            var order = ETFManager.getInstance().KNOWN_RESOURCEPACK_ORDER;
+            if (order.contains(secondPack) && order.contains(properties.getPackName())
+                    && properties.isHigherPackThan(secondPack)) return null;
         }
         List<Integer> suffixes = new ArrayList<>();
         suffixes.add(1);

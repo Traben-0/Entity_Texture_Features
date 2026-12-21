@@ -29,6 +29,7 @@ import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.features.state.ETFState;
 import traben.entity_texture_features.utils.ETFEntity;
 import traben.entity_texture_features.utils.ETFUtils2;
+import traben.entity_texture_features.utils.ScopedResourceManagerCache;
 
 import java.util.Optional;
 import java.util.Properties;
@@ -195,7 +196,7 @@ public class ETFTexture {
     private void setupBlinking(ResourceManager resourceManager) {
         if (!ETF.config().getConfig().enableBlinking) return;
 
-        Optional<Resource> vanillaR1 = resourceManager.getResource(thisIdentifier);
+        Optional<Resource> vanillaR1 = ScopedResourceManagerCache.lookup(resourceManager, thisIdentifier);
         if (vanillaR1.isEmpty()) return;
 
         ResourceLocation possibleBlinkIdentifier = ETFUtils2.replaceIdentifier(thisIdentifier, ".png", "_blink.png");
@@ -218,7 +219,7 @@ public class ETFTexture {
         Properties blinkingProps = ETFUtils2.readAndReturnPropertiesElseNull(propertyIdentifier);
         if (blinkingProps == null) return;
 
-        Optional<Resource> propertyResource = resourceManager.getResource(propertyIdentifier);
+        Optional<Resource> propertyResource = ScopedResourceManagerCache.lookup(resourceManager, propertyIdentifier);
         if (propertyResource.isEmpty() || !propertyResource.get().sourcePackId().equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(propertyResource.get().sourcePackId(), blink1PackName)))
             return;
 
@@ -298,7 +299,7 @@ public class ETFTexture {
     }
 
     private Optional<Resource> getResourceOrModifyForTrims(final ResourceManager resourceManager) {
-        Optional<Resource> vanillaR1 = resourceManager.getResource(thisIdentifier);
+        Optional<Resource> vanillaR1 = ScopedResourceManagerCache.lookup(resourceManager, thisIdentifier);
 
         if (vanillaR1.isEmpty() &&
                 (thisIdentifier.getPath().contains("textures/trims/models/armor/")//prior to 1.21.2
@@ -318,7 +319,7 @@ public class ETFTexture {
             String fileName = path.substring(fileStart, path.length() - 4);//remove .png
             vanillaR1 = Optional.empty();
             for (int underscore = fileName.lastIndexOf('_'); underscore > 0 && vanillaR1.isEmpty(); underscore = fileName.lastIndexOf('_', underscore - 1)) {
-                vanillaR1 = resourceManager.getResource(ETFUtils2.res(thisIdentifier.getNamespace(), folder + fileName.substring(0, underscore) + ".png"));
+                vanillaR1 = ScopedResourceManagerCache.lookup(resourceManager, ETFUtils2.res(thisIdentifier.getNamespace(), folder + fileName.substring(0, underscore) + ".png"));
             }
             PackResources pack = vanillaR1.map(Resource::source)
                     .orElseGet(() -> Minecraft.getInstance().getVanillaPackResources()
