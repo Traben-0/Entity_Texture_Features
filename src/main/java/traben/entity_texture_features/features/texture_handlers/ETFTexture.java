@@ -71,9 +71,12 @@ public class ETFTexture {
         this.thisIdentifier = variantIdentifier;
 
         if (variantIdentifier.getPath().endsWith(".png")) {
-            setupBlinking();
-            setupEmissives();
-            setupEnchants();
+            ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
+            setupBlinking(resourceManager);
+            // Both suffix checks need the same base pack, including the trim pattern fallback.
+            var baseResource = getResourceOrModifyForTrims(resourceManager);
+            setupEmissives(resourceManager, baseResource);
+            setupEnchants(resourceManager, baseResource);
         }
     }
 
@@ -190,10 +193,9 @@ public class ETFTexture {
     }
 
 
-    private void setupBlinking() {
+    private void setupBlinking(ResourceManager resourceManager) {
         if (!ETF.config().getConfig().enableBlinking) return;
 
-        ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
         Optional<Resource> vanillaR1 = ScopedResourceManagerCache.lookup(resourceManager, thisIdentifier);
         if (vanillaR1.isEmpty()) return;
 
@@ -232,10 +234,7 @@ public class ETFTexture {
         return resourceExists;
     }
 
-    private void setupEmissives() {
-        ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
-
-        var baseResource = getResourceOrModifyForTrims(resourceManager);
+    private void setupEmissives(ResourceManager resourceManager, Optional<Resource> baseResource) {
         if (baseResource.isEmpty()) return;
 
         for (String suffix : ETFManager.getInstance().EMISSIVE_SUFFIX_LIST) {
@@ -267,20 +266,18 @@ public class ETFTexture {
 
     }
 
-    private void setupEnchants() {
+    private void setupEnchants(ResourceManager resourceManager, Optional<Resource> baseResource) {
         if (!ETF.config().getConfig().enableEnchantedTextures) return;
 
-        ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
+        if (baseResource.isEmpty()) return;
         String enchantSuffix = "_enchant";
-        Optional<Resource> vanillaR1 = getResourceOrModifyForTrims(resourceManager);
-        if (vanillaR1.isEmpty()) return;
 
         ResourceLocation possibleEnchantIdentifier = ETFUtils2.replaceIdentifier(thisIdentifier, ".png", enchantSuffix + ".png");
         Optional<Resource> enchantR1 = resourceManager.getResource(possibleEnchantIdentifier);
         if (enchantR1.isEmpty()) return;
 
         String enchantPackName = enchantR1.get().sourcePackId();
-        if (!enchantPackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantPackName, vanillaR1.get().sourcePackId()))) return;
+        if (!enchantPackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantPackName, baseResource.get().sourcePackId()))) return;
 
         enchantIdentifier = possibleEnchantIdentifier;
         ResourceLocation possibleEnchantBlinkIdentifier = ETFUtils2.replaceIdentifier(thisIdentifier, ".png", "_blink" + enchantSuffix + ".png");
@@ -288,7 +285,7 @@ public class ETFTexture {
         if (enchantBlinkR1.isEmpty()) return;
 
         String enchantBlinkPackName = enchantBlinkR1.get().sourcePackId();
-        if (!enchantBlinkPackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantBlinkPackName, vanillaR1.get().sourcePackId()))) return;
+        if (!enchantBlinkPackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantBlinkPackName, baseResource.get().sourcePackId()))) return;
 
         enchantBlinkIdentifier = possibleEnchantBlinkIdentifier;
         ResourceLocation possibleEnchantBlink2Identifier = ETFUtils2.replaceIdentifier(thisIdentifier, ".png", "_blink2" + enchantSuffix + ".png");
@@ -296,7 +293,7 @@ public class ETFTexture {
         if (enchantBlink2R1.isEmpty()) return;
 
         String enchantBlink2PackName = enchantBlink2R1.get().sourcePackId();
-        if (enchantBlink2PackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantBlink2PackName, vanillaR1.get().sourcePackId()))) {
+        if (enchantBlink2PackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantBlink2PackName, baseResource.get().sourcePackId()))) {
             enchantBlink2Identifier = possibleEnchantBlink2Identifier;
         }
     }
