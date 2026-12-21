@@ -54,8 +54,7 @@ public class TrueRandomProvider implements ETFApi.ETFVariantSuffixProvider {
             return null;
         }
         // Only texture 2 sets this provider's priority. Later suffixes cannot change the winner.
-        // Keep the full scan for unknown pack order and diagnostic logging (including gap warnings).
-        if (properties != null && !ETF.config().getConfig().logTextureDataInitialization) {
+        if (properties != null) {
             var order = ETFManager.getInstance().KNOWN_RESOURCEPACK_ORDER;
             if (order.contains(secondPack) && order.contains(properties.getPackName())
                     && properties.isHigherPackThan(secondPack)) return null;
