@@ -227,7 +227,6 @@ public abstract class ETFTextureVariator {
         }
 
         private long observeTick(Level world, long tick) {
-            // Keep clocks separate across interleaved worlds, without retaining the levels.
             if (observedTicks == null) observedTicks = new WeakHashMap<>();
             ObservedTick observed = observedTicks.get(world);
             if (observed == null) {
@@ -256,13 +255,11 @@ public abstract class ETFTextureVariator {
                         if (tick % delay == Math.abs(id.hashCode()) % delay) {
                             if (cached.evaluationEpoch != epoch) {
                                 if (cached.baseRefreshPending) {
-                                    // A later feature refresh must not discard the already requested base refresh.
                                     cached.suffixRefreshPending = true;
                                 } else {
                                     this.entitySuffixMap.remove(id);
                                 }
                             } else if (baseLookup && cached.evaluatedAsFeature) {
-                                // Only an actual base evaluation should publish LAST_SUFFIX_OF_ENTITY.
                                 cached.baseRefreshPending = true;
                             }
                         }
