@@ -8,6 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.features.ETFManager;
 import traben.entity_texture_features.utils.ETFUtils2;
+import traben.entity_texture_features.utils.ScopedResourceManagerCache;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -63,11 +64,11 @@ public enum ETFDirectory {
         String path = vanillaIdentifier.getPath();
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
 
-        if (path.contains("etf/random/entity") && VariantResources.lookup(resources, vanillaIdentifier).isPresent()) {
+        if (path.contains("etf/random/entity") && ScopedResourceManagerCache.lookup(resources, vanillaIdentifier).isPresent()) {
             return ETF;
-        } else if (path.contains("optifine/random/entity") && VariantResources.lookup(resources, vanillaIdentifier).isPresent()) {
+        } else if (path.contains("optifine/random/entity") && ScopedResourceManagerCache.lookup(resources, vanillaIdentifier).isPresent()) {
             return OPTIFINE;
-        } else if (path.contains("optifine/mob") && VariantResources.lookup(resources, vanillaIdentifier).isPresent()) {
+        } else if (path.contains("optifine/mob") && ScopedResourceManagerCache.lookup(resources, vanillaIdentifier).isPresent()) {
             return OLD_OPTIFINE;
         }
 
@@ -75,13 +76,13 @@ public enum ETFDirectory {
         //may either be properties or image
         ArrayList<ETFDirectory> foundDirectories = new ArrayList<>();
 
-        if (VariantResources.lookup(resources, getIdentifierAsDirectory(vanillaIdentifier, VANILLA)).isPresent())
+        if (ScopedResourceManagerCache.lookup(resources, getIdentifierAsDirectory(vanillaIdentifier, VANILLA)).isPresent())
             foundDirectories.add(VANILLA);
-        if (VariantResources.lookup(resources, getIdentifierAsDirectory(vanillaIdentifier, OLD_OPTIFINE)).isPresent())
+        if (ScopedResourceManagerCache.lookup(resources, getIdentifierAsDirectory(vanillaIdentifier, OLD_OPTIFINE)).isPresent())
             foundDirectories.add(OLD_OPTIFINE);
-        if (VariantResources.lookup(resources, getIdentifierAsDirectory(vanillaIdentifier, OPTIFINE)).isPresent())
+        if (ScopedResourceManagerCache.lookup(resources, getIdentifierAsDirectory(vanillaIdentifier, OPTIFINE)).isPresent())
             foundDirectories.add(OPTIFINE);
-        if (VariantResources.lookup(resources, getIdentifierAsDirectory(vanillaIdentifier, ETF)).isPresent())
+        if (ScopedResourceManagerCache.lookup(resources, getIdentifierAsDirectory(vanillaIdentifier, ETF)).isPresent())
             foundDirectories.add(ETF);
 
         //these are here as these will be 90%+ cases and will be faster
@@ -97,7 +98,7 @@ public enum ETFDirectory {
             for (ETFDirectory directory :
                     foundDirectories) {
                 //map result already has internal 0123 order of pack directories ironed out only need to check pack order
-                VariantResources.lookup(resources, getIdentifierAsDirectory(vanillaIdentifier, directory))
+                ScopedResourceManagerCache.lookup(resources, getIdentifierAsDirectory(vanillaIdentifier, directory))
                         .ifPresent(value -> resourcePackNames.put(value.sourcePackId(), directory));
             }
 

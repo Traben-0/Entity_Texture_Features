@@ -18,7 +18,6 @@ import traben.entity_texture_features.ETF;
 import traben.entity_texture_features.config.ETFConfigWarning;
 import traben.entity_texture_features.config.ETFConfigWarnings;
 import traben.entity_texture_features.features.ETFManager;
-import traben.entity_texture_features.features.texture_handlers.VariantResources;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.features.state.ETFState;
 import traben.entity_texture_features.features.texture_handlers.ETFTexture;
@@ -448,7 +447,7 @@ public abstract class ETFUtils2 {
     @Nullable
     public static Properties readAndReturnPropertiesElseNull(ResourceLocation path) {
         Properties props = new Properties();
-        try (InputStream in = VariantResources.lookup(Minecraft.getInstance().getResourceManager(), path).get().open()) {
+        try (InputStream in = ScopedResourceManagerCache.lookup(Minecraft.getInstance().getResourceManager(), path).get().open()) {
             loadProperties(props, in);
             return props;
         } catch (Exception e) {

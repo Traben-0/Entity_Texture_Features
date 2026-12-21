@@ -6,7 +6,7 @@ import traben.entity_texture_features.ETF;
 import traben.entity_texture_features.ETFApi;
 import traben.entity_texture_features.ETFException;
 import traben.entity_texture_features.features.ETFManager;
-import traben.entity_texture_features.features.texture_handlers.VariantResources;
+import traben.entity_texture_features.utils.ScopedResourceManagerCache;
 import traben.entity_texture_features.features.property_reading.properties.RandomProperties;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.SimpleIntegerArrayProperty;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
@@ -39,7 +39,7 @@ public class PropertiesRandomProvider implements ETFApi.ETFVariantSuffixProvider
 
     private PropertiesRandomProvider(ResourceLocation propertiesFileIdentifier, List<RandomPropertyRule> propertyRules) {
         this.propertyRules = propertyRules;
-        this.packname = VariantResources.lookup(Minecraft.getInstance().getResourceManager(), propertiesFileIdentifier)
+        this.packname = ScopedResourceManagerCache.lookup(Minecraft.getInstance().getResourceManager(), propertiesFileIdentifier)
                 .map(Resource::sourcePackId)
                 .orElse("vanilla");
     }
@@ -71,8 +71,8 @@ public class PropertiesRandomProvider implements ETFApi.ETFVariantSuffixProvider
             }
 
             ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
-            String properties = VariantResources.lookup(resourceManager, propertiesFileIdentifier).map(Resource::sourcePackId).orElse(null);
-            String vanillaPack = VariantResources.lookup(resourceManager, vanillaIdentifier).map(Resource::sourcePackId).orElse(null);
+            String properties = ScopedResourceManagerCache.lookup(resourceManager, propertiesFileIdentifier).map(Resource::sourcePackId).orElse(null);
+            String vanillaPack = ScopedResourceManagerCache.lookup(resourceManager, vanillaIdentifier).map(Resource::sourcePackId).orElse(null);
 
             if (properties != null
                     && properties.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(properties, vanillaPack))) {

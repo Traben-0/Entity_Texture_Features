@@ -1,4 +1,4 @@
-package traben.entity_texture_features.features.texture_handlers;
+package traben.entity_texture_features.utils;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -7,16 +7,25 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import java.util.HashMap;
 import java.util.Optional;
 
-/** Shares resource handles, including misses, only while constructing one variator. */
-public final class VariantResources implements AutoCloseable {
-    private static final int LIMIT = 256;
-    private static final ThreadLocal<VariantResources> CURRENT = new ThreadLocal<>();
+//TODO a pr added this for a specific scope but, I've generalized it as it can probably be reused in EMF
 
-    private final VariantResources parent;
+/** Shares resource handles, including misses, during its defined scope. */
+public final class ScopedResourceManagerCache implements AutoCloseable {
+    private static final int LIMIT = 256;
+    private static final ThreadLocal<ScopedResourceManagerCache> CURRENT = new ThreadLocal<>();
+
+    private final ScopedResourceManagerCache parent;
     private final ResourceManager manager;
     private final HashMap<ResourceLocation, Optional<Resource>> seen = new HashMap<>();
 
-    VariantResources(ResourceManager manager) {
+    /**
+     * Creates a static thread local instance of this class that will cache all static {@link lookup} calls until closed.
+     * Supports nested scopes automatically.
+     * Ensure scope is closed.
+     *
+     * @param manager the cache source.
+     */
+    public ScopedResourceManagerCache(ResourceManager manager) {
         this.manager = manager;
         parent = CURRENT.get();
         CURRENT.set(this);
@@ -39,5 +48,6 @@ public final class VariantResources implements AutoCloseable {
     public void close() {
         if (parent == null) CURRENT.remove();
         else CURRENT.set(parent);
+        seen.clear();
     }
 }
