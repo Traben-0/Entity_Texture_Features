@@ -202,6 +202,8 @@ public abstract class ETFTextureVariator {
                     ;
         }
 
+        // Stores the suffix, its last timed evaluation stamp, and any pending refresh.
+        // A feature lookup can leave a base refresh pending until the base is requested.
         private static final class CachedSuffix {
             final int suffix;
             final long evaluationEpoch;
@@ -216,6 +218,8 @@ public abstract class ETFTextureVariator {
             }
         }
 
+        // Tracks the last game time seen for a Level and a stamp for that observation.
+        // A server correction can revisit the same game time in the same Level.
         private static final class ObservedTick {
             long tick;
             long epoch;
