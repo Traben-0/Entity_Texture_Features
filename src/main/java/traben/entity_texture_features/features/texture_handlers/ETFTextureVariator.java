@@ -1,6 +1,7 @@
 package traben.entity_texture_features.features.texture_handlers;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.ETF;
 import traben.entity_texture_features.ETFApi;
 import traben.entity_texture_features.config.ETFConfig;
@@ -15,6 +16,7 @@ import java.util.*;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import traben.entity_texture_features.utils.ScopedResourceManagerCache;
 
 public abstract class ETFTextureVariator {
@@ -120,7 +122,9 @@ public abstract class ETFTextureVariator {
 
     private static class ETFTextureMultiple extends ETFTextureVariator {
 
-        public final @NotNull ETFLruCache.UUIDInteger entitySuffixMap = new ETFLruCache.UUIDInteger(500);
+        private final ETFLruCache<UUID, CachedSuffix> entitySuffixMap = new ETFLruCache<>(500);
+        private @Nullable Map<Level, ObservedTick> observedTicks;
+        private long tickEpoch;
         final @NotNull ETFApi.ETFVariantSuffixProvider suffixProvider;
         private final @NotNull Map<Integer, ETFTexture> variantMap;
         private final @NotNull ResourceLocation vanillaIdentifier;
@@ -198,39 +202,106 @@ public abstract class ETFTextureVariator {
                     ;
         }
 
-        public void checkIfShouldExpireEntity(@NotNull ETFEntityRenderState entity,UUID id) {
+        private static final class CachedSuffix {
+            final int suffix;
+            final long evaluationEpoch;
+            final boolean evaluatedAsFeature;
+            boolean suffixRefreshPending;
+            boolean baseRefreshPending;
+
+            CachedSuffix(int suffix, long evaluationEpoch, boolean evaluatedAsFeature) {
+                this.suffix = suffix;
+                this.evaluationEpoch = evaluationEpoch;
+                this.evaluatedAsFeature = evaluatedAsFeature;
+            }
+        }
+
+        private static final class ObservedTick {
+            long tick;
+            long epoch;
+
+            ObservedTick(long tick, long epoch) {
+                this.tick = tick;
+                this.epoch = epoch;
+            }
+        }
+
+        private long observeTick(Level world, long tick) {
+            // Keep clocks separate across interleaved worlds, without retaining the levels.
+            if (observedTicks == null) observedTicks = new WeakHashMap<>();
+            ObservedTick observed = observedTicks.get(world);
+            if (observed == null) {
+                observed = new ObservedTick(tick, ++tickEpoch);
+                observedTicks.put(world, observed);
+            } else if (observed.tick != tick) {
+                observed.tick = tick;
+                observed.epoch = ++tickEpoch;
+            }
+            return observed.epoch;
+        }
+
+        private void checkIfShouldExpireEntity(@NotNull ETFEntityRenderState entity, UUID id, CachedSuffix cached, boolean baseLookup) {
             if (suffixProvider.entityCanUpdate(id)) {
-                switch (ETF.config().getConfig().textureUpdateFrequency_V2) {
+                var frequency = ETF.config().getConfig().textureUpdateFrequency_V2;
+                switch (frequency) {
                     case Never -> {
                     }
                     case Instant -> this.entitySuffixMap.remove(id);
                     default -> {
-                        int delay = ETF.config().getConfig().textureUpdateFrequency_V2.getDelay();
-                        int time = (int) (entity.world().getGameTime() % delay);
-                        if (time == Math.abs(id.hashCode()) % delay) {
-                            this.entitySuffixMap.remove(id);
+                        var world = entity.world();
+                        if (world == null) return;
+                        long tick = world.getGameTime();
+                        long epoch = observeTick(world, tick);
+                        int delay = frequency.getDelay();
+                        if (tick % delay == Math.abs(id.hashCode()) % delay) {
+                            if (cached.evaluationEpoch != epoch) {
+                                if (cached.baseRefreshPending) {
+                                    // A later feature refresh must not discard the already requested base refresh.
+                                    cached.suffixRefreshPending = true;
+                                } else {
+                                    this.entitySuffixMap.remove(id);
+                                }
+                            } else if (baseLookup && cached.evaluatedAsFeature) {
+                                // Only an actual base evaluation should publish LAST_SUFFIX_OF_ENTITY.
+                                cached.baseRefreshPending = true;
+                            }
                         }
                     }
                 }
             }
         }
 
+        private CachedSuffix cacheSuffix(@NotNull ETFEntityRenderState entity, UUID id, int suffix, boolean baseLookup) {
+            var frequency = ETF.config().getConfig().textureUpdateFrequency_V2;
+            if (frequency != ETFConfig.UpdateFrequency.Never && frequency != ETFConfig.UpdateFrequency.Instant
+                    && suffixProvider.entityCanUpdate(id)) {
+                var world = entity.world();
+                if (world != null) {
+                    return new CachedSuffix(suffix, observeTick(world, world.getGameTime()), !baseLookup);
+                }
+            }
+            return new CachedSuffix(suffix, 0, false);
+        }
+
         @Override
         protected @NotNull ETFTexture getVariantOfInternal(@NotNull ETFEntityRenderState entity) {
             ETFManager.TextureSource source = determineTextureSource(entity);
+            boolean baseLookup = source != ETFManager.TextureSource.ENTITY_FEATURE;
 
             UUID id = entity.uuid();
-            int knownSuffix = entitySuffixMap.get(id);
-            if (knownSuffix != -1) {
-//                if (source != ETFManager.TextureSource.BLOCK_ENTITY) { no idea why, some legacy limitation?
-                    checkIfShouldExpireEntity(entity,id);
-//                }
-                //System.out.println("known = "+knownSuffix);
-                return variantMap.get(knownSuffix);
+            CachedSuffix knownSuffix = entitySuffixMap.get(id);
+            if (knownSuffix != null && knownSuffix.suffix != -1
+                    && !knownSuffix.suffixRefreshPending && !(baseLookup && knownSuffix.baseRefreshPending)) {
+                checkIfShouldExpireEntity(entity, id, knownSuffix, baseLookup);
+                return variantMap.get(knownSuffix.suffix);
             }
-            //else needs new suffix
             int newSuffix = determineNewSuffix(entity, source);
-            entitySuffixMap.put(id, newSuffix);
+            var refreshed = cacheSuffix(entity, id, newSuffix, baseLookup);
+            if (!baseLookup && knownSuffix != null && knownSuffix.baseRefreshPending
+                    && entitySuffixMap.get(id) == knownSuffix) {
+                refreshed.baseRefreshPending = true;
+            }
+            entitySuffixMap.put(id, refreshed);
             return variantMap.get(newSuffix);
         }
 
