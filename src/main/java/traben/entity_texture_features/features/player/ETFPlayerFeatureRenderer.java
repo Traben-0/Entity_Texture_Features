@@ -288,7 +288,8 @@ public class ETFPlayerFeatureRenderer<T extends AvatarRenderState, M extends Pla
             //#if MC >= 1.21.2
             getParentModel().root().translateAndRotate(matrixStack);
             //#endif
-            if (playerTexture.hasVillagerNose || playerTexture.texturedNoseIdentifier != null) {
+            // match the head's visibility by skipping the nose
+            if (model.head.visible && (playerTexture.hasVillagerNose || playerTexture.texturedNoseIdentifier != null)) {
                 matrixStack.pushPose();
                 //#if MC >= 12109
                 var head = model.head.getInitialPose();
@@ -333,6 +334,11 @@ public class ETFPlayerFeatureRenderer<T extends AvatarRenderState, M extends Pla
                 //$$ .getArmor(1);
                 //#endif
         if (playerTexture.coatIdentifier != null &&
+                // match the jacket's visibility, skipping for the same reason as the nose
+                model.jacket.visible &&
+                //#if MC >= 12102
+                model.body.visible && // the jacket is a child of the body in these versions
+                //#endif
                 //#if MC >= 12109
                 entityRenderState.showJacket &&
                 //#else
@@ -370,6 +376,9 @@ public class ETFPlayerFeatureRenderer<T extends AvatarRenderState, M extends Pla
             //$$ //perform texture features
             //$$ VertexConsumer coatVert = vertexConsumerProvider.getBuffer(RenderType.entityTranslucent(playerTexture.coatIdentifier));
             //$$ matrixStack.pushPose();
+            //#if MC >= 12102
+            //$$ model.body.translateAndRotate(matrixStack); // the jacket is a child of the body in these versions
+            //#endif
             //$$ if (playerTexture.hasFatCoat) {
             //$$     fatJacket.render(matrixStack, coatVert, light, OverlayTexture.NO_OVERLAY
             //$$             //#if MC < 12100

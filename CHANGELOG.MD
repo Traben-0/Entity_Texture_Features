@@ -1,3 +1,7 @@
+[???]
+- fixed the player skin feature coat not following the body pose in 1.21.2 - 1.21.8, e.g. while sneaking
+- fixed player skin feature noses & coats still rendering when the head, body, or jacket they attach to is hidden
+
 [7.2.11]
 - the config screen search bar is now case insensitive
 - eye textures can now fallback to using the base textures properties if they dont have one themselves
