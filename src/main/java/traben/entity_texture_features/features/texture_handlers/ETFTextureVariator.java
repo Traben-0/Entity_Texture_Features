@@ -122,9 +122,16 @@ public abstract class ETFTextureVariator {
 
     private static class ETFTextureMultiple extends ETFTextureVariator {
 
+        // Suffix cache and refresh flow, for the timed update frequencies (Slow, Average, Fast):
+        //  - Each entity has one update tick every 'delay' ticks, offset by its UUID to spread out the work.
+        //  - The first lookup in that tick expires the cached suffix but still returns it. The next lookup re-evaluates.
+        //  - The new suffix is stamped with the tick it was evaluated in, so further lookups in the same tick (multiple
+        //    render passes, features, or a paused game) reuse it instead of expiring it again.
+        //  - Base and feature lookups share an entry, but only a base evaluation updates LAST_SUFFIX_OF_ENTITY.
         private final ETFLruCache<UUID, CachedSuffix> entitySuffixMap = new ETFLruCache<>(500);
         private @Nullable Map<Level, ObservedTick> observedTicks;
         private long tickEpoch;
+
         final @NotNull ETFApi.ETFVariantSuffixProvider suffixProvider;
         private final @NotNull Map<Integer, ETFTexture> variantMap;
         private final @NotNull ResourceLocation vanillaIdentifier;
@@ -206,9 +213,13 @@ public abstract class ETFTextureVariator {
         // A feature lookup can leave a base refresh pending until the base is requested.
         private static final class CachedSuffix {
             final int suffix;
+            // Stamp from observeTick(), or 0 if this was not a timed evaluation.
             final long evaluationEpoch;
+            // True if a feature lookup evaluated this, meaning LAST_SUFFIX_OF_ENTITY was not updated.
             final boolean evaluatedAsFeature;
+            // The next lookup of any kind must re-evaluate.
             boolean suffixRefreshPending;
+            // The next base lookup must re-evaluate. Feature lookups can keep using the cached suffix.
             boolean baseRefreshPending;
 
             CachedSuffix(int suffix, long evaluationEpoch, boolean evaluatedAsFeature) {
@@ -243,7 +254,7 @@ public abstract class ETFTextureVariator {
             return observed.epoch;
         }
 
-        private void checkIfShouldExpireEntity(@NotNull ETFEntityRenderState entity, UUID id, CachedSuffix cached, boolean baseLookup) {
+        private void checkIfShouldExpireEntity(@NotNull ETFEntityRenderState entity, UUID id, CachedSuffix cached, boolean isNotFeature) {
             if (suffixProvider.entityCanUpdate(id)) {
                 var frequency = ETF.config().getConfig().textureUpdateFrequency_V2;
                 switch (frequency) {
@@ -256,14 +267,19 @@ public abstract class ETFTextureVariator {
                         long tick = world.getGameTime();
                         long epoch = observeTick(world, tick);
                         int delay = frequency.getDelay();
+                        // Is this the entity's update tick?
                         if (tick % delay == Math.abs(id.hashCode()) % delay) {
                             if (cached.evaluationEpoch != epoch) {
+                                // Not evaluated yet this tick, so it is due a refresh.
                                 if (cached.baseRefreshPending) {
+                                    // Keep the entry, removing it would also discard the pending base refresh.
                                     cached.suffixRefreshPending = true;
                                 } else {
                                     this.entitySuffixMap.remove(id);
                                 }
-                            } else if (baseLookup && cached.evaluatedAsFeature) {
+                            } else if (isNotFeature && cached.evaluatedAsFeature) {
+                                // Already evaluated this tick, but by a feature. The base still needs its own
+                                // evaluation as only that updates LAST_SUFFIX_OF_ENTITY.
                                 cached.baseRefreshPending = true;
                             }
                         }
@@ -272,33 +288,41 @@ public abstract class ETFTextureVariator {
             }
         }
 
-        private CachedSuffix cacheSuffix(@NotNull ETFEntityRenderState entity, UUID id, int suffix, boolean baseLookup) {
+        @NotNull
+        private CachedSuffix cacheSuffix(@NotNull ETFEntityRenderState entity, UUID id, int suffix, boolean isNotFeature) {
             var frequency = ETF.config().getConfig().textureUpdateFrequency_V2;
             if (frequency != ETFConfig.UpdateFrequency.Never && frequency != ETFConfig.UpdateFrequency.Instant
                     && suffixProvider.entityCanUpdate(id)) {
                 var world = entity.world();
                 if (world != null) {
-                    return new CachedSuffix(suffix, observeTick(world, world.getGameTime()), !baseLookup);
+                    return new CachedSuffix(suffix, observeTick(world, world.getGameTime()), !isNotFeature);
                 }
             }
+            // 0 never matches an issued epoch
             return new CachedSuffix(suffix, 0, false);
         }
 
         @Override
         protected @NotNull ETFTexture getVariantOfInternal(@NotNull ETFEntityRenderState entity) {
             ETFManager.TextureSource source = determineTextureSource(entity);
-            boolean baseLookup = source != ETFManager.TextureSource.ENTITY_FEATURE;
+            boolean isNotFeature = source != ETFManager.TextureSource.ENTITY_FEATURE;
 
             UUID id = entity.uuid();
             CachedSuffix knownSuffix = entitySuffixMap.get(id);
+            // Use the cached suffix unless a refresh that applies to this type of lookup is pending.
             if (knownSuffix != null && knownSuffix.suffix != -1
-                    && !knownSuffix.suffixRefreshPending && !(baseLookup && knownSuffix.baseRefreshPending)) {
-                checkIfShouldExpireEntity(entity, id, knownSuffix, baseLookup);
+                    && !knownSuffix.suffixRefreshPending
+                    && !(isNotFeature && knownSuffix.baseRefreshPending)) {
+                checkIfShouldExpireEntity(entity, id, knownSuffix, isNotFeature);
                 return variantMap.get(knownSuffix.suffix);
             }
+
             int newSuffix = determineNewSuffix(entity, source);
-            var refreshed = cacheSuffix(entity, id, newSuffix, baseLookup);
-            if (!baseLookup && knownSuffix != null && knownSuffix.baseRefreshPending
+            CachedSuffix refreshed = cacheSuffix(entity, id, newSuffix, isNotFeature);
+            // A feature evaluation does not satisfy a pending base refresh, so carry it over to the new entry.
+            // Skipped if the entry was changed while evaluating, as knownSuffix is then out of date.
+            if (!isNotFeature && knownSuffix != null && knownSuffix.baseRefreshPending
+                    // Possibly redundant but seems like a good guard
                     && entitySuffixMap.get(id) == knownSuffix) {
                 refreshed.baseRefreshPending = true;
             }
