@@ -103,7 +103,7 @@ public class Mixin_ModelRenderer {
     //$$ // Block entity sprite textures (shulker boxes, decorated pots, chests, beds, etc.)
     //$$ // These render a sprite from a shared atlas, so their render type only knows the atlas texture and ETF can't
     //$$ // apply variants or emissives to it. Prior to 26.2 MixinSpriteIdentifier handled this when the buffer was created.
-    //$$ // If ETF has a variant, emissive, or enchant for the sprite's own texture, render that texture directly like any
+    //$$ // If ETF has a variant, emissive, enchant, or render layer for the sprite's own texture, render that texture directly like any
     //$$ // other entity texture instead, without the sprite's atlas uv remapping.
     //$$
     //$$ @WrapOperation(method = "prepareModel", at = @At(value = "INVOKE",
@@ -146,7 +146,8 @@ public class Mixin_ModelRenderer {
     //$$
     //$$     var texture = ETFUtils2.getTextureOfSprite(sprite.contents().name());
     //$$     ETFTexture etfTexture = ETFManager.getInstance().getETFTextureVariant(texture, ETFState.state());
-    //$$     if (texture.equals(etfTexture.thisIdentifier) && !etfTexture.isEmissive() && !etfTexture.isEnchanted()) return null;
+    //$$     if (texture.equals(etfTexture.thisIdentifier) && !etfTexture.isEmissive() && !etfTexture.isEnchanted()
+    //$$             && ETFManager.getInstance().TEXTURE_RENDER_LAYER_OVERRIDES.get(texture) == null) return null;
     //$$
     //$$     // the variant has already been chosen, don't let the render type factories vary it again
     //$$     ETFState.pushRenderLayerModifyState(false);

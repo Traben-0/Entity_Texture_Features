@@ -47,8 +47,9 @@ public class MixinSpriteIdentifier {
 
             ETFTexture texture = ETFManager.getInstance().getETFTextureVariant(actualTexture, ETFState.state());
 
-            //if texture is emissive or a variant then replace with a non sprite vertex consumer like regular entities
-            if (!actualTexture.equals(texture.thisIdentifier) || texture.isEmissive() || texture.isEnchanted()) {
+            //if texture is emissive, a variant, or has its own render layer then replace with a non sprite vertex consumer like regular entities
+            if (!actualTexture.equals(texture.thisIdentifier) || texture.isEmissive() || texture.isEnchanted()
+                    || ETFManager.getInstance().TEXTURE_RENDER_LAYER_OVERRIDES.get(actualTexture) != null) {
                 ETFState.pushRenderLayerModifyState(false);
                 RenderType layer = layerFactory.apply(texture.thisIdentifier);
                 ETFState.popRenderLayerModifyState();

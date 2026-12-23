@@ -195,50 +195,56 @@ public abstract class ETFState {
 
     public static RenderType modifyRenderLayerIfRequired(RenderType value) {
 
-        var layer = ETF.config().getConfig().getRenderLayerOverride();
-        if (layer != null
-                && isStateActive()
+        if (isStateActive()
                 && isAllowedToRenderLayerTextureModify()) {
+            // the user's setting applies to the whole entity, properties files only apply to their own texture
+            var entityLayer = ETF.config().getConfig().getRenderLayerOverride();
+            var textureLayers = ETFManager.getInstance().TEXTURE_RENDER_LAYER_OVERRIDES;
+            if (entityLayer == null && textureLayers.isEmpty()) return value;
+
             if (!value.isOutline()
                     && value instanceof ETFRenderLayerWithTexture multiphase) {
 
                 Optional<ResourceLocation> texture = multiphase.etf$getId();
-                if (texture.isPresent()) {
+                var layer = entityLayer != null || texture.isEmpty() ? entityLayer : textureLayers.get(texture.get());
+                if (layer != null && texture.isPresent()) {
                     pushRenderLayerModifyState(false);
-
-                    RenderType forReturn = switch (layer) {
-                        case TRANSLUCENT ->
-                            //#if MC >= 1.21.11
-                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(texture.get());
-                            //#else
-                            RenderType.entityTranslucent(texture.get());
-                            //#endif
-                        case TRANSLUCENT_CULL ->
-                            //#if MC >= 26.4
-                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentCull(texture.get());
-                            //#elseif MC >= 1.21.11
-                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(texture.get());
-                            //#elseif MC >= 1.21.3
-                            RenderType.entityTranslucent(texture.get());
-                            //#else
-                            //$$ RenderType.entityTranslucentCull(texture.get());
-                            //#endif
-                        case END ->
-                            //#if MC >= 1.21.11
-                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes.endGateway();
-                            //#else
-                            RenderType.endGateway();
-                            //#endif
-                        case OUTLINE ->
-                            //#if MC >= 1.21.11
-                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes.outline(texture.get());
-                            //#else
-                            RenderType.outline(texture.get());
-                            //#endif
-                    };
-                    popRenderLayerModifyState();
-                    return forReturn;
-
+                    RenderType forReturn = null;
+                    try {
+                        forReturn = switch (layer) {
+                            case TRANSLUCENT ->
+                                //#if MC >= 1.21.11
+                                //$$ net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(texture.get());
+                                //#else
+                                RenderType.entityTranslucent(texture.get());
+                                //#endif
+                            case TRANSLUCENT_CULL ->
+                                //#if MC >= 26.4
+                                //$$ net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentCull(texture.get());
+                                //#elseif MC >= 1.21.11
+                                //$$ net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucent(texture.get());
+                                //#elseif MC >= 1.21.3
+                                RenderType.entityTranslucent(texture.get());
+                                //#else
+                                //$$ RenderType.entityTranslucentCull(texture.get());
+                                //#endif
+                            case END ->
+                                //#if MC >= 1.21.11
+                                //$$ net.minecraft.client.renderer.rendertype.RenderTypes.endGateway();
+                                //#else
+                                RenderType.endGateway();
+                                //#endif
+                            case OUTLINE ->
+                                //#if MC >= 1.21.11
+                                //$$ net.minecraft.client.renderer.rendertype.RenderTypes.outline(texture.get());
+                                //#else
+                                RenderType.outline(texture.get());
+                                //#endif
+                        };
+                    } finally {
+                        popRenderLayerModifyState();
+                    }
+                    return forReturn == null ? value : forReturn;
                 }
             }
         }

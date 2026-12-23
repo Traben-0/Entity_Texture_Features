@@ -492,7 +492,12 @@ public final class ETFApi {
                         .replaceAll("_(tame|angry|nectar|shooting|cold)", "")
                         // eye layers can share the parent's properties, e.g. copper_golem_eyes.png -> copper_golem.properties, like OptiFine
                         .replaceFirst("_eyes\\.png$", ".png");
-                optifine = PropertiesRandomProvider.of(ETFUtils2.res(vanId.replace(".png", ".properties")), ETFUtils2.res(vanId), suffixKeyName);
+                ResourceLocation parentIdentifier = ETFUtils2.res(vanId);
+                optifine = PropertiesRandomProvider.of(ETFUtils2.res(vanId.replace(".png", ".properties")), parentIdentifier, suffixKeyName);
+                // e.g. wolf_tame.png also uses the render layer set by wolf.properties, but eyes are a separate layer over the parent
+                if (!vanillaIdentifier.getPath().endsWith("_eyes.png")) {
+                    ETFManager.getInstance().TEXTURE_RENDER_LAYER_OVERRIDES.inherit(parentIdentifier, vanillaIdentifier);
+                }
             }
 
             if (random == null && optifine == null) {

@@ -56,7 +56,7 @@ public class PropertiesRandomProvider implements ETFApi.ETFVariantSuffixProvider
                 return null;
             }
             if (vanillaIdentifier.getPath().endsWith(".png")) {
-                ETFManager.getInstance().grabSpecialProperties(props, ETFState.state());
+                ETFManager.getInstance().grabSpecialProperties(props, vanillaIdentifier, ETFState.state());
             }
 
             List<RandomPropertyRule> propertyRules = PropertiesRandomProvider.getAllValidPropertyObjects(props, propertiesFileIdentifier, suffixKeyName);

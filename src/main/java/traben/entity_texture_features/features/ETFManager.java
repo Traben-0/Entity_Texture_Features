@@ -9,6 +9,7 @@ import traben.entity_texture_features.config.ETFConfig;
 import traben.entity_texture_features.config.screens.skin.ETFConfigScreenSkinTool;
 import traben.entity_texture_features.features.player.ETFPlayerEntity;
 import traben.entity_texture_features.features.player.ETFPlayerTexture;
+import traben.entity_texture_features.features.property_reading.TextureRenderLayerOverrides;
 import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.features.state.ETFState;
 import traben.entity_texture_features.features.texture_handlers.ETFDirectory;
@@ -42,6 +43,7 @@ public class ETFManager {
     private final Set<ETFPlayerTexture.Key> PENDING_PLAYER_TEXTURES = new HashSet<>();
     public final ArrayList<String> KNOWN_RESOURCEPACK_ORDER = new ArrayList<>();
     public final Set<EntityType<?>> ENTITY_TYPE_IGNORE_PARTICLES = new HashSet<>();
+    public final TextureRenderLayerOverrides TEXTURE_RENDER_LAYER_OVERRIDES = new TextureRenderLayerOverrides();
     // this is a cache of all known ETFTexture versions of any existing resource-pack texture, used to prevent remaking objects
     public final HashMap<@NotNull ResourceLocation, @Nullable ETFTexture> ETF_TEXTURE_CACHE = new HashMap<>();
     public final ETFLruCache.UUIDInteger LAST_SUFFIX_OF_ENTITY = new ETFLruCache.UUIDInteger();
@@ -189,7 +191,9 @@ public class ETFManager {
         ETFUtils2.logMessage(out.toString());
     }
 
-    public void grabSpecialProperties(Properties props, ETFEntityRenderState entity) {
+    public void grabSpecialProperties(Properties props, ResourceLocation texture, ETFEntityRenderState entity) {
+        TEXTURE_RENDER_LAYER_OVERRIDES.readFrom(props, texture);
+
         if (entity == null) return;
 
         if (props.containsKey("vanillaBrightnessOverride")) {
@@ -207,24 +211,6 @@ public class ETFManager {
         if (props.containsKey("suppressParticles")
                 && "true".equals(props.getProperty("suppressParticles"))) {
             ENTITY_TYPE_IGNORE_PARTICLES.add(entity.entityType());
-        }
-
-        if (props.containsKey("entityRenderLayerOverride")) {
-            String layer = props.getProperty("entityRenderLayerOverride");
-            switch (layer) {
-                case "translucent":
-                    ETF.config().getConfig().entityRenderLayerOverrides.put(entity.entityKey(), ETFConfig.RenderLayerOverride.TRANSLUCENT);
-                    break;
-                case "translucent_cull":
-                    ETF.config().getConfig().entityRenderLayerOverrides.put(entity.entityKey(), ETFConfig.RenderLayerOverride.TRANSLUCENT_CULL);
-                    break;
-                case "end_portal":
-                    ETF.config().getConfig().entityRenderLayerOverrides.put(entity.entityKey(), ETFConfig.RenderLayerOverride.END);
-                    break;
-                case "outline":
-                    ETF.config().getConfig().entityRenderLayerOverrides.put(entity.entityKey(), ETFConfig.RenderLayerOverride.OUTLINE);
-                    break;
-            }
         }
     }
 

@@ -180,6 +180,9 @@ public abstract class ETFTextureVariator {
                     variantMap.put(suffix, vanilla);
                 }
             }
+            var layerOverrides = ETFManager.getInstance().TEXTURE_RENDER_LAYER_OVERRIDES;
+            variantMap.values().forEach(variant -> layerOverrides.inherit(vanillaIdentifier, variant.thisIdentifier));
+
             if (logging) {
                 ETFUtils2.logMessage("Final variant map for: " + vanillaIdentifier);
                 variantMap.forEach((k, v) -> ETFUtils2.logMessage(" - " + k + " = " + v));

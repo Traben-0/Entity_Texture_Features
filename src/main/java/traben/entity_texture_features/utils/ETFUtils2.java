@@ -253,7 +253,11 @@ public abstract class ETFUtils2 {
 
         // check not null just to be safe, it shouldn't be however
         //noinspection ConstantValue
-        return modified == null ? identifier : modified;
+        if (modified == null) return identifier;
+
+        // blinking & patched textures aren't known until now
+        ETFManager.getInstance().TEXTURE_RENDER_LAYER_OVERRIDES.inherit(etfTexture.thisIdentifier, modified);
+        return modified;
     }
 
     public static boolean renderEmissive(ETFTexture texture, URenderTypeToVertexConsumer provider, RenderMethodForOverlay renderer) {

@@ -2,6 +2,7 @@
 - the `nbt` property `range:` test now supports decimal ranges e.g. `nbt.1.ScaleFactor=range:0.5-1.5`, whole number ranges are unchanged (#324)
 - fixed the player skin feature coat not following the body pose in 1.21.2 - 1.21.8, e.g. while sneaking
 - fixed player skin feature noses & coats still rendering when the head, body, or jacket they attach to is hidden
+- the `entityRenderLayerOverride` property now only applies to the texture its properties file is for (and its variants), instead of every texture of that entity, e.g. `creeper.properties` no longer breaks the charged creeper armor (#376). To affect other layers, e.g. sheep wool, add the property to their own properties file
 
 [7.2.11]
 - the config screen search bar is now case insensitive
