@@ -3,6 +3,7 @@ package traben.entity_texture_features.features.property_reading.properties.opti
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.ETF;
+import traben.entity_texture_features.ETFException;
 import traben.entity_texture_features.features.property_reading.properties.RandomProperty;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.SimpleIntegerArrayProperty;
 import traben.entity_texture_features.features.property_reading.properties.generic_properties.StringArrayOrRegexProperty;
@@ -21,6 +22,9 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import net.minecraft.nbt.CollectionTag;
 import net.minecraft.nbt.CompoundTag;
@@ -317,6 +321,46 @@ public class NBTProperty extends RandomProperty {
         return null;
     }
 
+    /**
+     * Whole number ranges truncate the tested value, e.g. "18" accepts 18.5.
+     * Ranges containing a decimal point compare the exact value instead, e.g. "0.5-1.5".
+     */
+    private static Predicate<Number> getRangeTester(String rawRange) {
+        if (rawRange.contains(".")) {
+            return DecimalRange.of(rawRange);
+        }
+        SimpleIntegerArrayProperty.IntRange range = SimpleIntegerArrayProperty.getIntRange(rawRange);
+        return number -> range.isWithinRange(number.intValue());
+    }
+
+    private record DecimalRange(double lower, double higher) implements Predicate<Number> {
+
+        private static final String DECIMAL = "(-?(?:\\d+\\.?\\d*|\\.\\d+))";
+        private static final Pattern PATTERN = Pattern.compile(DECIMAL + "(?:-" + DECIMAL + ")?");
+
+        static DecimalRange of(String rawRange) {
+            Matcher matcher = PATTERN.matcher(rawRange.replaceAll("[^0-9.-]", ""));
+            if (!matcher.matches()) {
+                ETFUtils2.logError("Error parsing decimal range: " + rawRange);
+                throw new ETFException("Error parsing decimal range: " + rawRange);
+            }
+            double left = Double.parseDouble(matcher.group(1));
+            double right = matcher.group(2) == null ? left : Double.parseDouble(matcher.group(2));
+            return new DecimalRange(Math.min(left, right), Math.max(left, right));
+        }
+
+        @Override
+        public boolean test(Number number) {
+            if (number instanceof Float) {
+                // compare as floats, as 0.1f widens to a double slightly larger than 0.1
+                float value = number.floatValue();
+                return value >= (float) lower && value <= (float) higher;
+            }
+            double value = number.doubleValue();
+            return value >= lower && value <= higher;
+        }
+    }
+
     public record NBTTester(boolean inverts, Function<Tag, Boolean> tester, boolean wantsBlank,
                             boolean print) {
 
@@ -347,10 +391,10 @@ public class NBTProperty extends RandomProperty {
                     return new NBTTester(invert, s -> exists, notExists, printSingle);
                 }
                 if (instruction.startsWith("range:")) {
-                    SimpleIntegerArrayProperty.IntRange range = SimpleIntegerArrayProperty.getIntRange(instruction.replaceFirst("range:", ""));
+                    Predicate<Number> range = getRangeTester(instruction.replaceFirst("range:", ""));
                     return new NBTTester(invert, s -> {
                         if (s instanceof NumericTag nbtNumber) {
-                            return range.isWithinRange(getAsNumber(nbtNumber).intValue());
+                            return range.test(getAsNumber(nbtNumber));
                         }
                         ETFUtils2.logWarn("Invalid range for non-number NBT: " + nbtId + "=" + instruction);
                         return false;
