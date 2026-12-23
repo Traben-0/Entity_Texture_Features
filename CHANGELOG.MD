@@ -3,6 +3,9 @@
 - fixed the player skin feature coat not following the body pose in 1.21.2 - 1.21.8, e.g. while sneaking
 - fixed player skin feature noses & coats still rendering when the head, body, or jacket they attach to is hidden
 - the `entityRenderLayerOverride` property now only applies to the texture its properties file is for (and its variants), instead of every texture of that entity, e.g. `creeper.properties` no longer breaks the charged creeper armor (#376). To affect other layers, e.g. sheep wool, add the property to their own properties file
+- fixed random textures not applying to guardian beams, dragon fireballs, end crystal beams, and the exploding dragon texture (#367)
+- fixed the dying ender dragon losing its random texture in 26.1+
+- `wither_invulnerable.png` can now fallback to using `wither.properties` if it doesnt have its own properties file (#367)
 
 [7.2.11]
 - the config screen search bar is now case insensitive

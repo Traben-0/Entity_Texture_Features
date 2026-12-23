@@ -18,6 +18,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Global state data for ETF
@@ -161,6 +162,17 @@ public abstract class ETFState {
     public static int currentModelPartDepth = 0;
 
     public static boolean isRenderingFeatures = false;
+
+    public static <T> T asFeature(Supplier<T> action) {
+        boolean previous = isRenderingFeatures;
+        isRenderingFeatures = true;
+        try {
+            return action.get();
+        } finally {
+            isRenderingFeatures = previous;
+        }
+    }
+
     public static boolean onlyRandomizeViaPropertiesFiles = false;
     public static boolean allowTexturePatching = false;
 

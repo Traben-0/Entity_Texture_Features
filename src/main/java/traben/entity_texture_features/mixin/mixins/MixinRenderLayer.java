@@ -42,6 +42,9 @@ public abstract class MixinRenderLayer {
                     "entityCutoutZOffset(Lnet/minecraft/resources/Identifier;Z)Lnet/minecraft/client/renderer/rendertype/RenderType;",
                     "entityCutoutDissolve",
                     "entitySolidZOffsetForward",
+                    //#if MC >= 26.1
+                    //$$ "endCrystalBeam",
+                    //#endif
                     //#if MC >= 26.3
                     //$$ "armorCutoutNoCullGlint", // enchanted armor & elytra
                     //$$ "entitySolidGlint", // enchanted tridents & shields
