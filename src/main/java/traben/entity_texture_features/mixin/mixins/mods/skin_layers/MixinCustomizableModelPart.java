@@ -1,7 +1,6 @@
 package traben.entity_texture_features.mixin.mixins.mods.skin_layers;
 
 //#if 3DSKINLAYERS
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.tr7zw.skinlayers.render.CustomizableModelPart;
@@ -62,14 +61,7 @@ public abstract class MixinCustomizableModelPart {
     @ModifyVariable(method = "render(Lnet/minecraft/client/model/geom/ModelPart;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V",
             at = @At("HEAD"), ordinal = 0, argsOnly = true)
     private VertexConsumer etf$modify(final VertexConsumer value) {
-        if (value instanceof BufferBuilder builder && !builder.building){
-            if (value instanceof ETFVertexConsumer etf
-                    && etf.etf$getRenderLayer() != null
-                    && etf.etf$getProvider() != null){
-                return etf.etf$getProvider().getBuffer(etf.etf$getRenderLayer());
-            }
-        }
-        return value;
+        return ETFUtils2.replaceIfEnded(value);
     }
 //#endif
 
@@ -114,7 +106,7 @@ public abstract class MixinCustomizableModelPart {
                                             //#endif
                                         );
 
-                            if (ETFUtils2.renderEmissive(texture, provider, renderer) |
+                            if (ETFUtils2.renderEmissive(texture, provider, layer, renderer) |
                                     ETFUtils2.renderEnchanted(texture, provider, light, renderer)) {
                                 //reset render layer stuff behind the scenes if special renders occurred
                                 provider.getBuffer(layer);

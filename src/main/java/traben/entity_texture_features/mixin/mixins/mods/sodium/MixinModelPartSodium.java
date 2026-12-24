@@ -9,7 +9,6 @@ import traben.entity_texture_features.mixin.CancelTarget;
 @Mixin(value = CancelTarget.class)
 public abstract class MixinModelPartSodium { }
 //#else
-//$$ import com.mojang.blaze3d.vertex.BufferBuilder;
 //$$ import com.mojang.blaze3d.vertex.PoseStack;
 //$$ import com.mojang.blaze3d.vertex.VertexConsumer;
 //$$ import net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter;
@@ -94,7 +93,7 @@ public abstract class MixinModelPartSodium { }
 //$$                             }
 //$$                             render(matrixStack, a2, part, b, overlay, color);
 //$$                         };
-//$$                         if (ETFUtils2.renderEmissive(texture, provider, renderer) |
+//$$                         if (ETFUtils2.renderEmissive(texture, provider, layer, renderer) |
 //$$                                 ETFUtils2.renderEnchanted(texture, provider, light, renderer)) {
 //$$                             //reset render layer stuff behind the scenes if special renders occurred
 //$$                             //todo check the 1.21 stuff is needed for sodium
@@ -116,12 +115,10 @@ public abstract class MixinModelPartSodium { }
     //$$     @ModifyVariable(method = "render",
     //$$             at = @At("HEAD"), ordinal = 0, argsOnly = true)
     //$$     private static VertexBufferWriter etf$modify(final VertexBufferWriter value) {
-    //$$         if (value instanceof BufferBuilder builder && !builder.building){
-    //$$             if (value instanceof ETFVertexConsumer etf
-    //$$                     && etf.etf$getRenderLayer() != null
-    //$$                     && etf.etf$getProvider() != null){
-    //$$                 var a = etf.etf$getProvider().getBuffer(etf.etf$getRenderLayer());
-    //$$                 VertexBufferWriter a2 = etf$convertOrLog(a);
+    //$$         if (value instanceof VertexConsumer consumer) {
+    //$$             VertexConsumer replaced = ETFUtils2.replaceIfEnded(consumer);
+    //$$             if (replaced != consumer) {
+    //$$                 VertexBufferWriter a2 = etf$convertOrLog(replaced);
     //$$                 if (a2 != null) {
     //$$                     return a2;
     //$$                 }

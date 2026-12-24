@@ -1,4 +1,6 @@
 [???]
+- fixed a "Not building!" crash when rendering emissive armor trims in 1.21 & 1.21.1 (#529)
+- fixed emissive textures being hidden behind the model for shulkers, shulker boxes, and mob skulls
 - the `nbt` property `range:` test now supports decimal ranges e.g. `nbt.1.ScaleFactor=range:0.5-1.5`, whole number ranges are unchanged (#324)
 - fixed the player skin feature coat not following the body pose in 1.21.2 - 1.21.8, e.g. while sneaking
 - fixed player skin feature noses & coats still rendering when the head, body, or jacket they attach to is hidden

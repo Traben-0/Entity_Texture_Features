@@ -6,7 +6,9 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import traben.entity_texture_features.utils.ETFRenderLayerWithTexture;
+import traben.entity_texture_features.utils.ETFUtils2;
 
 import java.util.Optional;
 
@@ -25,6 +27,14 @@ import java.util.Optional;
 //$$         if (etf$id == null) etf$id = state.textures.values().stream().findFirst().map(it -> it.location());
 //$$         return etf$id;
 //$$     }
+//$$
+//$$     @Unique private Boolean etf$zOffset;
+//$$
+//$$     @Override
+//$$     public boolean etf$isZOffset() {
+//$$         if (etf$zOffset == null) etf$zOffset = ETFUtils2.isZOffsetLayer((RenderType) (Object) this, etf$getId());
+//$$         return etf$zOffset;
+//$$     }
 //$$ }
 //$$
 //#else
@@ -40,6 +50,15 @@ public abstract class MixinMultiPhase implements ETFRenderLayerWithTexture {
     @Override
     public Optional<ResourceLocation> etf$getId() {
         return state.textureState.cutoutTexture();
+    }
+
+    @Unique
+    private Boolean etf$zOffset;
+
+    @Override
+    public boolean etf$isZOffset() {
+        if (etf$zOffset == null) etf$zOffset = ETFUtils2.isZOffsetLayer((RenderType) (Object) this, etf$getId());
+        return etf$zOffset;
     }
 }
 //#endif

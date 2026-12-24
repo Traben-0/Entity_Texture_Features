@@ -42,5 +42,10 @@ public abstract class MixinInnerWrappedRenderType implements ETFRenderLayerWithT
             return etf.etf$getId();
         return Optional.empty();
     }
+
+    @Override
+    public boolean etf$isZOffset() {
+        return unwrap() instanceof ETFRenderLayerWithTexture etf && etf.etf$isZOffset();
+    }
 }
 //#endif

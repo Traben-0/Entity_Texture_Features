@@ -7,4 +7,6 @@ import net.minecraft.resources.ResourceLocation;
 public interface ETFRenderLayerWithTexture {
 
     Optional<ResourceLocation> etf$getId();
+
+    boolean etf$isZOffset();
 }

@@ -1,5 +1,6 @@
 package traben.entity_texture_features.utils;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
 
@@ -260,7 +261,47 @@ public abstract class ETFUtils2 {
         return modified;
     }
 
+    public static VertexConsumer replaceIfEnded(VertexConsumer consumer) {
+        //#if MC >= 1.21
+        if (!(consumer instanceof ETFVertexConsumer etf)) return consumer;
+
+        if (consumer instanceof BufferBuilder builder) {
+            if (builder.building) return consumer;
+            var provider = etf.etf$getProvider();
+            var layer = etf.etf$getRenderLayer();
+            return provider == null || layer == null ? consumer : provider.getBuffer(layer);
+        }
+
+        etf.etf$replaceEndedDelegates();
+        //#endif
+        return consumer;
+    }
+
+    public static boolean isZOffsetLayer(RenderType layer, Optional<ResourceLocation> texture) {
+        if (texture.isEmpty()) return false;
+        ETFState.pushRenderLayerModifyState(false);
+        try {
+            return layer == zOffsetLayer(texture.get(), true) || layer == zOffsetLayer(texture.get(), false);
+        } finally {
+            ETFState.popRenderLayerModifyState();
+        }
+    }
+
+    private static RenderType zOffsetLayer(ResourceLocation texture, boolean affectsOutline) {
+        //#if MC >= 26.1
+        //$$ return net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutZOffset(texture, affectsOutline);
+        //#elseif MC >= 12111
+        //$$ return net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCullZOffset(texture, affectsOutline);
+        //#else
+        return RenderType.entityCutoutNoCullZOffset(texture, affectsOutline);
+        //#endif
+    }
+
     public static boolean renderEmissive(ETFTexture texture, URenderTypeToVertexConsumer provider, RenderMethodForOverlay renderer) {
+        return renderEmissive(texture, provider, null, renderer);
+    }
+
+    public static boolean renderEmissive(ETFTexture texture, URenderTypeToVertexConsumer provider, @Nullable RenderType baseLayer, RenderMethodForOverlay renderer) {
         if (!ETF.config().getConfig().canDoEmissiveTextures()) return false;
         ResourceLocation emissive = texture.getEmissiveIdentifierOfCurrentState();
         if (emissive != null) {
@@ -275,6 +316,8 @@ public abstract class ETFUtils2 {
                             RenderType
                             //#endif
                                     .armorCutoutNoCull(emissive) :
+                    baseLayer instanceof ETFRenderLayerWithTexture withTexture && withTexture.etf$isZOffset() ?
+                            zOffsetLayer(emissive, true) :
                     ETFState.canRenderInBrightMode() ?
 
                             //#if MC>= 12111

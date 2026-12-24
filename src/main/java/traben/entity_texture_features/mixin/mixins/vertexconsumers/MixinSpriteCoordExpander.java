@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import traben.entity_texture_features.features.texture_handlers.ETFTexture;
@@ -27,6 +28,7 @@ public class MixinSpriteCoordExpander implements ETFVertexConsumer {
 
     @Shadow
     @Final
+    @Mutable
     private VertexConsumer delegate;
 
     @Unique
@@ -133,5 +135,11 @@ public class MixinSpriteCoordExpander implements ETFVertexConsumer {
         if (etf != null) {
             etf.etf$initETFVertexConsumer(provider, renderLayer);
         }
+    }
+
+    @Override
+    public void etf$replaceEndedDelegates() {
+        VertexConsumer replaced = ETFUtils2.replaceIfEnded(delegate);
+        if (replaced != delegate) delegate = replaced;
     }
 }

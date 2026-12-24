@@ -6,9 +6,11 @@ import net.minecraft.client.renderer.RenderType;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import traben.entity_texture_features.features.texture_handlers.ETFTexture;
+import traben.entity_texture_features.utils.ETFUtils2;
 import traben.entity_texture_features.utils.ETFVertexConsumer;
 import traben.entity_texture_features.utils.URenderTypeToVertexConsumer;
 
@@ -17,6 +19,7 @@ public class MixinSheetedDecalTextureGen implements ETFVertexConsumer {
 
     @Shadow
     @Final
+    @Mutable
     private VertexConsumer delegate;
 
     @Unique
@@ -61,5 +64,11 @@ public class MixinSheetedDecalTextureGen implements ETFVertexConsumer {
         if (etf != null) {
             etf.etf$initETFVertexConsumer(provider, renderLayer);
         }
+    }
+
+    @Override
+    public void etf$replaceEndedDelegates() {
+        VertexConsumer replaced = ETFUtils2.replaceIfEnded(delegate);
+        if (replaced != delegate) delegate = replaced;
     }
 }
