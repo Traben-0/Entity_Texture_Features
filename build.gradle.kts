@@ -97,11 +97,11 @@ dependencies {
 
     //region MOD DEPENDENCIES
 
-    fun modImpl(modPrefix: String, vararg versions: Pair<Int, String?>): Boolean {
+    fun modCompile(modPrefix: String, vararg versions: Pair<Int, String?>): Boolean {
         for ((versionMC, versionMod) in versions) {
             if (platform.mcVersion >= versionMC) {
                 return if (versionMod != null) {
-                    modImplementation("$modPrefix$versionMod") {
+                    modCompileOnly("$modPrefix$versionMod") {
                         exclude("net.fabricmc.fabric-api")
                         isTransitive = true
                     }
@@ -120,7 +120,7 @@ dependencies {
 
     infix fun String.setVar(enabled: Boolean) = preprocess.vars.put(this, if (enabled) 1 else 0)
 
-    "3DSKINLAYERS" setVar modImpl("maven.modrinth:3dskinlayers:",
+    "3DSKINLAYERS" setVar modCompile("maven.modrinth:3dskinlayers:",
         26_02_00 to null, // TODO
         26_01_00 to ver("8kxiY3G1", null, null),
         1_21_02 to ver("R1cL8Kvt", "lmgrljtK",  "9V8JcyMQ"),
@@ -132,7 +132,7 @@ dependencies {
         )
 
     "SODIUM" setVar (
-            modImpl("maven.modrinth:sodium:",
+            modCompile("maven.modrinth:sodium:",
                 26_03_00 to ver("tFcTKXDx", null, "2R9btaY6"),
                 26_02_00 to ver("3QgJXuSK", null, "5dWEDeL4"),
                 26_01_00 to ver("1rha2U1D", null, "I6y5LD6f"),
@@ -145,18 +145,18 @@ dependencies {
                 1_20_04 to ver("4GyXKCLd", null,  null),
                 1_20_02 to ver("pmgeU5yX", null,  null),
                 1_20_00 to ver("ygf8cVZg", null,  null),
-            ) or modImpl("maven.modrinth:embeddium:", // forge sodium port
+            ) or modCompile("maven.modrinth:embeddium:", // forge sodium port
                 1_20_02 to null,
                 1_20_00 to ver(null, "UTbfe5d1", null),
             )
         )
 
     "IRIS" setVar (
-            modImpl("maven.modrinth:iris:",
+            modCompile("maven.modrinth:iris:",
                 26_03_00 to ver("vTN4NRGW", null, "Ag5S66CF"),
                 26_02_00 to ver("3uIIps8q", null, "1.11.2+26.2-neoforge"),
                 26_01_00 to ver("MwcLS51S", null, "YEGDGnJM"),
-                //1_21_11 to ver("TSXvi2yD", null,  "t3ruzodq"), //"k9tHcfnb"), //todo why does this break
+                1_21_11 to ver("TSXvi2yD", null,  "k9tHcfnb"),
                 1_21_06 to ver("l77DAK6U", null,  "t3ruzodq"), //"xA5cxBvz"), // same here
                 1_21_05 to ver("U6evbjd0", null,  "t3ruzodq"), //"KAopiPos"),
                 1_21_00 to ver("zsoi0dso", null,  "t3ruzodq"),
@@ -164,13 +164,13 @@ dependencies {
                 1_20_04 to ver("hq98tuSS", null,  null),
                 1_20_02 to ver("Cjwm9s3i", null,  null),
                 1_20_00 to ver("s5eFLITc", null,  null),
-            ) or modImpl("maven.modrinth:oculus:", // forge iris port
+            ) or modCompile("maven.modrinth:oculus:", // forge iris port
                 1_20_02 to null,
                 1_20_00 to ver(null, "iQ1SwGc3", null),
             )
         )
 
-    "IMMEDIATELYFAST" setVar modImpl("maven.modrinth:immediatelyfast:",
+    "IMMEDIATELYFAST" setVar modCompile("maven.modrinth:immediatelyfast:",
         26_02_00 to null, // TODO
         26_01_00 to ver("lRuSLf0Y", null, "KibcXkbk"),
         1_21_06 to ver("9JPEk4KN", null, "d8kpGqVx"),
@@ -181,7 +181,7 @@ dependencies {
         )
 
     if (platform.isFabric) {
-        modImpl("maven.modrinth:modmenu:",
+        modCompile("maven.modrinth:modmenu:",
             26_03_00 to "xckkBHD5",
             26_02_00 to "TLnEHUyx",
             26_01_00 to "XIDyVLo7",

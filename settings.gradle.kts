@@ -65,6 +65,9 @@ mutableListOf<String>()
     }
 }
 
+// see the launch tests region in root.gradle.kts
+if (file("../launch_test").exists()) includeBuild("../launch_test")
+
 // We use the `build.gradle.kts` file for all the sub-projects (cause that's where most the interesting stuff lives),
 // so we need to use a different build file for the original root project.
 rootProject.buildFileName = "root.gradle.kts"

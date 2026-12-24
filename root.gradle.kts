@@ -1,6 +1,11 @@
 import com.replaymod.gradle.preprocess.Node
 
 
+buildscript {
+    // see the launch tests region below
+    if (file("../launch_test").exists()) dependencies { classpath("traben:launch-test") }
+}
+
 plugins {
     // This marks the current project as the root of a multi-version project.
     // Any project using `gg.essential.multi-version` must have a parent with this root plugin applied.
@@ -82,3 +87,10 @@ preprocess {
     // manually.
 //    forge11202.link(forge10809, file("versions/1.12.2-1.8.9.txt"))
 }
+
+//region LAUNCH TESTS
+
+// ./gradlew launchTest opens the dev client of every version, and checks that all mixins apply. This is a plugin in a folder
+// next to this one, see the README there. Without that folder, like on GitHub, only these tests are missing
+if (file("../launch_test").exists()) apply(plugin = "traben.launch-test")
+//endregion
