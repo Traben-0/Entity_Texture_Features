@@ -1,0 +1,3 @@
+[submodule "traben-mod-gradle"]
+	path = traben-mod-gradle
+	url = https://github.com/Traben-0/traben-mod-gradle.git

@@ -6,6 +6,7 @@ on:
       - "v*"
 
 permissions:
+  contents: read
   issues: write
 
 jobs:
@@ -14,75 +15,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          submodules: true
 
-      - uses: actions/setup-java@v4
+      # checks the version and changelog, runs the unit tests, builds, publishes, posts on Discord, and closes fixed issues
+      - uses: ./traben-mod-gradle/.github/actions/release
         with:
-          distribution: temurin
-          java-version: 25
-
-      # Changelog parsing and version check
-      - name: check changelog & version
-        run: node changelog_test.js
-        env:
-          TAG_NAME: ${{ github.ref_name }}
-
-      - name: prep discord notification json
-        run: |
-          jq --arg ref "$GITHUB_REF_NAME" '.username = "Entity Texture Features \($ref) released!"' discord_update.json > tmp.json
-          mv tmp.json discord_update.json
-
-      - name: extract changelog segment
-        id: extract
-        run: |
-          VER="${GITHUB_REF_NAME#v}"
-          awk -v ver="$VER" '
-            $0=="[" ver "]" {p=1; next}
-            /^\[/ && p==1 {p=0}
-            p==1
-          ' CHANGELOG.MD | sed '/./,$!d' | tac | sed '/./,$!d' | tac > CHANGELOG_SEGMENT.txt
-
-      - name: insert extracted text into json
-        run: |
-          jq --rawfile seg CHANGELOG_SEGMENT.txt '
-            .embeds[0].description = $seg
-          ' discord_update.json > tmp.json
-          mv tmp.json discord_update.json
-
-      - name: print discord notification json to be verified before final upload (build will take a while)
-        run: cat discord_update.json
-
-      - name: test
-        run: ./gradlew :1.21.9-fabric:unitTest --configure-on-demand
-
-      # Build the mod
-      - name: build
-        run: ./gradlew build
-
-      - name: publish
-        run: ./gradlew publishMods
-        env:
-          CURSEFORGE_TOKEN: ${{ secrets.CF_TOKEN }}
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH }}
-
-      - name: discord notification
-        run: |
-          curl -H "Content-Type: application/json" \
-               -X POST \
-               -d @discord_update.json \
-                 "$DISCORD_WEBHOOK"
-        env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-
-      - name: close labeled issues
-        run: |
-          LABEL="Added / Fixed in next release"
-          ISSUES=$(gh issue list --label "$LABEL" --state open --json number --jq '.[].number')
-          for i in $ISSUES; do
-            gh issue close $i
-          done
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          mod-name: Entity Texture Features
+          curseforge-token: ${{ secrets.CF_TOKEN }}
+          modrinth-token: ${{ secrets.MODRINTH }}
+          discord-webhook: ${{ secrets.DISCORD_WEBHOOK }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
