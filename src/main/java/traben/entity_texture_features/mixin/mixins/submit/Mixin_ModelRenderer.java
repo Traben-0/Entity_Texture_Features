@@ -28,6 +28,7 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 //$$ import traben.entity_texture_features.features.ETFManager;
 //$$ import traben.entity_texture_features.features.texture_handlers.ETFTexture;
 //$$ import traben.entity_texture_features.utils.ETFUtils2;
+//$$ import traben.entity_texture_features.utils.ETFWrappedRenderType;
 //$$ import java.util.List;
 //$$ import java.util.Map;
 //$$ import java.util.concurrent.ConcurrentHashMap;
@@ -152,8 +153,11 @@ public class Mixin_ModelRenderer {
     //$$     // the variant has already been chosen, don't let the render type factories vary it again
     //$$     ETFState.pushRenderLayerModifyState(false);
     //$$     try {
-    //$$         var factory = etf$getRenderTypeFactory(modelSubmit.model(), renderType, sprite.atlasLocation());
-    //$$         return factory == null ? null : factory.apply(etfTexture.thisIdentifier);
+    //$$         var wrapper = renderType instanceof ETFWrappedRenderType wrapped ? wrapped : null;
+    //$$         var factory = etf$getRenderTypeFactory(modelSubmit.model(), wrapper == null ? renderType : wrapper.etf$getWrapped(), sprite.atlasLocation());
+    //$$         if (factory == null) return null;
+    //$$         var spriteTextureType = factory.apply(etfTexture.thisIdentifier);
+    //$$         return wrapper == null ? spriteTextureType : wrapper.etf$wrapInstead(spriteTextureType);
     //$$     } finally {
     //$$         ETFState.popRenderLayerModifyState();
     //$$     }

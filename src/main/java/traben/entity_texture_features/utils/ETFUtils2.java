@@ -297,6 +297,7 @@ public abstract class ETFUtils2 {
         //#endif
     }
 
+    @Deprecated
     public static boolean renderEmissive(ETFTexture texture, URenderTypeToVertexConsumer provider, RenderMethodForOverlay renderer) {
         return renderEmissive(texture, provider, null, renderer);
     }
@@ -307,7 +308,7 @@ public abstract class ETFUtils2 {
         if (emissive != null) {
             ETFState.pushRenderLayerModifyState(false);
 
-            VertexConsumer emissiveConsumer = provider.getBuffer(
+            RenderType emissiveLayer =
                     // equipment layers (armor & trims) are offset towards the camera, use the same layering to match depth
                     texture.isEquipmentLayer() ?
                             //#if MC>= 12111
@@ -339,7 +340,11 @@ public abstract class ETFUtils2 {
                             //#else
                             RenderType
                             //#endif
-                                    .entityTranslucent(emissive));
+                                    .entityTranslucent(emissive);
+            // keep Iris's wrapper, if aplicable
+            if (baseLayer instanceof ETFWrappedRenderType wrapper) emissiveLayer = wrapper.etf$wrapInstead(emissiveLayer);
+
+            VertexConsumer emissiveConsumer = provider.getBuffer(emissiveLayer);
 
             ETFState.popRenderLayerModifyState();
 
@@ -368,7 +373,12 @@ public abstract class ETFUtils2 {
     //$$ }
     //#endif
 
+    @Deprecated
     public static boolean renderEnchanted(ETFTexture texture, URenderTypeToVertexConsumer provider, int light, RenderMethodForOverlay renderer) {
+        return renderEnchanted(texture, provider, null, light, renderer);
+    }
+
+    public static boolean renderEnchanted(ETFTexture texture, URenderTypeToVertexConsumer provider, @Nullable RenderType baseLayer, int light, RenderMethodForOverlay renderer) {
         // Attempt enchanted render
         ResourceLocation enchanted = texture.getEnchantIdentifierOfCurrentState();
         if (enchanted != null) {
@@ -389,9 +399,15 @@ public abstract class ETFUtils2 {
             //#endif
 
             ETFState.pushRenderLayerModifyState(false);
+            //#if MC >= 26.3
+            //$$ RenderType enchantedLayer = RenderTypes.armorCutoutNoCullGlint(enchanted);
+            //$$ // Keep Iris's wrapper for block entities. Not in prior versions, where the glint is a second pass that only
+            //$$ // renders at the exact depth of the first, but shader packs can offset block entities and not the glint
+            //$$ if (baseLayer instanceof ETFWrappedRenderType wrapper) enchantedLayer = wrapper.etf$wrapInstead(enchantedLayer);
+            //#endif
             VertexConsumer enchantedVertex =
                     //#if MC >= 26.3
-                    //$$ getFoilBuffer(provider, enchanted);
+                    //$$ provider.getBuffer(enchantedLayer);
                     //#elseif MC >= 26.1
                     //$$ getFoilBuffer(provider, RenderTypes.armorCutoutNoCull(enchanted));
                     //#elseif MC>=12109

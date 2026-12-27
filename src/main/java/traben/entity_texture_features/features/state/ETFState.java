@@ -10,6 +10,7 @@ import traben.entity_texture_features.ETF;
 import traben.entity_texture_features.config.ETFConfig;
 import traben.entity_texture_features.features.ETFManager;
 import traben.entity_texture_features.utils.ETFRenderLayerWithTexture;
+import traben.entity_texture_features.utils.ETFWrappedRenderType;
 import traben.entity_texture_features.utils.ETFUtils2;
 import traben.entity_texture_features.utils.ETFVertexConsumer;
 import traben.entity_texture_features.utils.URenderTypeToVertexConsumer;
@@ -256,7 +257,9 @@ public abstract class ETFState {
                     } finally {
                         popRenderLayerModifyState();
                     }
-                    return forReturn == null ? value : forReturn;
+                    if (forReturn == null) return value;
+                    // keep Iris's wrapper if applicable
+                    return value instanceof ETFWrappedRenderType wrapper ? wrapper.etf$wrapInstead(forReturn) : forReturn;
                 }
             }
         }

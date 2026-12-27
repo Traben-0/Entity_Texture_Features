@@ -1,4 +1,5 @@
 [???]
+- fixed several issues affecting block entities with shaders enabled
 - fixed a "Not building!" crash when rendering emissive armor trims in 1.21 & 1.21.1 (#529)
 - fixed emissive textures being hidden behind the model for shulkers, shulker boxes, and mob skulls
 - the `nbt` property `range:` test now supports decimal ranges e.g. `nbt.1.ScaleFactor=range:0.5-1.5`, whole number ranges are unchanged (#324)

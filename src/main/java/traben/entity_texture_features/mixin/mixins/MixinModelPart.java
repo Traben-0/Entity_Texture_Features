@@ -84,7 +84,7 @@ public abstract class MixinModelPart {
                                 //#endif
                                 );
                         if (ETFUtils2.renderEmissive(texture, provider, layer, renderer)
-                                | ETFUtils2.renderEnchanted(texture, provider, light, renderer)
+                                | ETFUtils2.renderEnchanted(texture, provider, layer, light, renderer)
                         ) {
                             //reset render layer stuff behind the scenes if special renders occurred
                             //this will also return ETFVertexConsumer held data to normal if the same ETFVertexConsumer
