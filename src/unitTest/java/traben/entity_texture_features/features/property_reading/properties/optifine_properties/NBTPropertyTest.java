@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import traben.entity_texture_features.features.property_reading.properties.etf_properties.NBTClientProperty;
 import traben.entity_texture_features.features.property_reading.properties.etf_properties.external.NBTVehicleProperty;
 import traben.entity_texture_features.test.ETFTestEnvironment;
@@ -289,6 +290,45 @@ class NBTPropertyTest {
         })
         void range(String path, String instruction, boolean expected) {
             assertEquals(expected, test(path, instruction, entity()));
+        }
+
+        @ParameterizedTest(name = "nbt.1.{0}={1} -> {2}")
+        @CsvSource(delimiter = ';', value = {
+                "Scale    ; range:0.5-1.5    ; true",
+                "Scale    ; range:1.5-0.5    ; true",
+                "Scale    ; range:.5-1.      ; false",
+                "Scale    ; range:1-1.5      ; true",
+                "Scale    ; range:1.2        ; true",
+                "Scale    ; range:1.0        ; false",
+                "Scale    ; range:1.3-2      ; false",
+                "Scale    ; !range:1.3-2     ; true",
+                // bounds are inclusive for floats and doubles
+                "Scale    ; range:1.0-1.2    ; true",
+                "Scale    ; range:1.2-2.0    ; true",
+                "Precise  ; range:-0.7-0.0   ; true",
+                "Precise  ; range:-1.5--0.7  ; true",
+                "Precise  ; range:-0.6-0.6   ; false",
+                "Precise  ; range:-0.7       ; true",
+                // whole number values can be tested by decimal ranges
+                "Age      ; range:4.5-5.5    ; true",
+                "Age      ; range:5.0        ; true",
+                "Age      ; range:5.1-6.0    ; false",
+                // whole number ranges still truncate the value
+                "Scale    ; range:1          ; true",
+                "Scale    ; range:0-1        ; true",
+                "Precise  ; range:0          ; true",
+        })
+        void decimalRange(String path, String instruction, boolean expected) {
+            var nbt = entity();
+            nbt.putFloat("Scale", 1.2f);
+            nbt.putDouble("Precise", -0.7);
+            assertEquals(expected, test(path, instruction, nbt));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"range:1.2.3", "range:.", "range:1.5-", "range:1.0-2.0-3.0"})
+        void invalidDecimalRangeIsRejected(String instruction) {
+            assertNull(expectingErrors(() -> NBTProperty.getPropertyOrNull(props("nbt.1.Age", instruction), 1)));
         }
 
         @Test

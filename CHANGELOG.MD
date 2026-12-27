@@ -1,10 +1,33 @@
-[unreleased]
+[???]
 - added optional support for the new Entity Data Features (EDF) server mod: with EDF on the server and client, properties that don't update use the spawn conditions the server recorded, so every player sees the same variants
 - added the `spawnReason` property (requires EDF on the server), e.g. `spawnReason.1=spawner breeding`
 - the `name` property can now match block entity custom names when the server has EDF, without requireing you to interact with them first
 - added a "Server Sync" category to the config screen when EDF is installed
 - fixed the `blockAbove` and `blockAboveSolid` properties never being read (they read `blockBelow` / `blockBelowSolid` instead)
+- fixed a "Not building!" crash when rendering emissive armor trims in 1.21 & 1.21.1 (#529)
+- fixed emissive textures being hidden behind the model for shulkers, shulker boxes, and mob skulls
+- the `nbt` property `range:` test now supports decimal ranges e.g. `nbt.1.ScaleFactor=range:0.5-1.5`, whole number ranges are unchanged (#324)
+- fixed the player skin feature coat not following the body pose in 1.21.2 - 1.21.8, e.g. while sneaking
+- fixed player skin feature noses & coats still rendering when the head, body, or jacket they attach to is hidden
+- the `entityRenderLayerOverride` property now only applies to the texture its properties file is for (and its variants), instead of every texture of that entity, e.g. `creeper.properties` no longer breaks the charged creeper armor (#376). To affect other layers, e.g. sheep wool, add the property to their own properties file
+- fixed random textures not applying to guardian beams, dragon fireballs, end crystal beams, and the exploding dragon texture (#367)
+- fixed the dying ender dragon losing its random texture in 26.1+
+- `wither_invulnerable.png` can now fallback to using `wither.properties` if it doesnt have its own properties file (#367)
 
+[7.2.11]
+- the config screen search bar is now case insensitive
+- eye textures can now fallback to using the base textures properties if they dont have one themselves
+- fixed random & emissive textures not working for some block entities
+
+[7.2.10]
+- fixed random textures not applying to enchanted armor & elytras in 26.3+ (#517)
+- fixed random textures not applying to enchanted tridents & shields in 26.3+
+- fixed random textures not applying to translucent entities (e.g. invisible entities seen in spectator) in 26.3
+- fixed emissive armor trim textures not rendering, e.g. `textures/trims/entity/humanoid/coast_gold_e.png`
+- fixed emissive armor trim textures not rendering on leggings, or for trim materials containing an underscore e.g. `gold_darker`
+- fixed emissive armor & trim textures being hidden behind the armor layer they overlay
+- added emissive armor trim support for 26.3+, using the same texture paths as previous versions
+- fixed some issues with normal emissive armor
 
 [7.2.9]
 - added 26.4 support

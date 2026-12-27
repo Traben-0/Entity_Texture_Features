@@ -480,15 +480,24 @@ public final class ETFApi {
             //get optifine property provider or null
             PropertiesRandomProvider optifine = PropertiesRandomProvider.of(propertiesFileIdentifier, vanillaIdentifier, suffixKeyName);
             //get true random provider or null
-            TrueRandomProvider random = ETFState.onlyRandomizeViaPropertiesFiles ? null : TrueRandomProvider.of(vanillaIdentifier);
+            TrueRandomProvider random = ETFState.onlyRandomizeViaPropertiesFiles ? null
+                    : TrueRandomProvider.of(vanillaIdentifier, optifine);
 
             //try fallback property if null
             if (optifine == null
                     && vanillaIdentifier.getPath().endsWith(".png")
                     && "minecraft".equals(vanillaIdentifier.getNamespace())
                     && vanillaIdentifier.getPath().contains("_")) {
-                String vanId = vanillaIdentifier.getPath().replaceAll("_(tame|angry|nectar|shooting|cold)", "");
-                optifine = PropertiesRandomProvider.of(ETFUtils2.res(vanId.replace(".png", ".properties")), ETFUtils2.res(vanId), suffixKeyName);
+                String vanId = vanillaIdentifier.getPath()
+                        .replaceAll("_(tame|angry|nectar|shooting|cold|invulnerable)", "")
+                        // eye layers can share the parent's properties, e.g. copper_golem_eyes.png -> copper_golem.properties, like OptiFine
+                        .replaceFirst("_eyes\\.png$", ".png");
+                ResourceLocation parentIdentifier = ETFUtils2.res(vanId);
+                optifine = PropertiesRandomProvider.of(ETFUtils2.res(vanId.replace(".png", ".properties")), parentIdentifier, suffixKeyName);
+                // e.g. wolf_tame.png also uses the render layer set by wolf.properties, but eyes are a separate layer over the parent
+                if (!vanillaIdentifier.getPath().endsWith("_eyes.png")) {
+                    ETFManager.getInstance().TEXTURE_RENDER_LAYER_OVERRIDES.inherit(parentIdentifier, vanillaIdentifier);
+                }
             }
 
             if (random == null && optifine == null) {

@@ -753,11 +753,6 @@ public class ETFPlayerTexture {
             return;
         }
 
-        String textureName = mapKey.textureName();
-
-        NativeImage modifiedSkin = ETFUtils2.emptyNativeImage(originalSkin.getWidth(), originalSkin.getHeight());
-        modifiedSkin.copyFrom(originalSkin);
-
         if (originalSkin != null) {
             if (
                     //region marker check
@@ -775,6 +770,10 @@ public class ETFPlayerTexture {
                     ETFUtils2.getPixel(originalSkin, 3, 18) == -1
                     //endregion
             ) {
+                String textureName = mapKey.textureName();
+
+                NativeImage modifiedSkin = ETFUtils2.emptyNativeImage(originalSkin.getWidth(), originalSkin.getHeight());
+                modifiedSkin.copyFrom(originalSkin);
 
                 hasFeatures = true;
                 ETFUtils2.logMessage("Found skin for Player {" + player.etf$getName().getString() + "} with ETF texture features in skin. " + normalVanillaSkinIdentifier);

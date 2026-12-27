@@ -29,6 +29,7 @@ import traben.entity_texture_features.features.state.ETFEntityRenderState;
 import traben.entity_texture_features.features.state.ETFState;
 import traben.entity_texture_features.utils.ETFEntity;
 import traben.entity_texture_features.utils.ETFUtils2;
+import traben.entity_texture_features.utils.ScopedResourceManagerCache;
 
 import java.util.Optional;
 import java.util.Properties;
@@ -70,9 +71,12 @@ public class ETFTexture {
         this.thisIdentifier = variantIdentifier;
 
         if (variantIdentifier.getPath().endsWith(".png")) {
-            setupBlinking();
-            setupEmissives();
-            setupEnchants();
+            ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
+            setupBlinking(resourceManager);
+            // Both suffix checks need the same base pack, including the trim pattern fallback.
+            var baseResource = getResourceOrModifyForTrims(resourceManager);
+            setupEmissives(resourceManager, baseResource);
+            setupEnchants(resourceManager, baseResource);
         }
     }
 
@@ -189,11 +193,10 @@ public class ETFTexture {
     }
 
 
-    private void setupBlinking() {
+    private void setupBlinking(ResourceManager resourceManager) {
         if (!ETF.config().getConfig().enableBlinking) return;
 
-        ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
-        Optional<Resource> vanillaR1 = resourceManager.getResource(thisIdentifier);
+        Optional<Resource> vanillaR1 = ScopedResourceManagerCache.lookup(resourceManager, thisIdentifier);
         if (vanillaR1.isEmpty()) return;
 
         ResourceLocation possibleBlinkIdentifier = ETFUtils2.replaceIdentifier(thisIdentifier, ".png", "_blink.png");
@@ -216,7 +219,7 @@ public class ETFTexture {
         Properties blinkingProps = ETFUtils2.readAndReturnPropertiesElseNull(propertyIdentifier);
         if (blinkingProps == null) return;
 
-        Optional<Resource> propertyResource = resourceManager.getResource(propertyIdentifier);
+        Optional<Resource> propertyResource = ScopedResourceManagerCache.lookup(resourceManager, propertyIdentifier);
         if (propertyResource.isEmpty() || !propertyResource.get().sourcePackId().equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(propertyResource.get().sourcePackId(), blink1PackName)))
             return;
 
@@ -231,12 +234,10 @@ public class ETFTexture {
         return resourceExists;
     }
 
-    private void setupEmissives() {
-        ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
+    private void setupEmissives(ResourceManager resourceManager, Optional<Resource> baseResource) {
+        if (baseResource.isEmpty()) return;
 
         for (String suffix : ETFManager.getInstance().EMISSIVE_SUFFIX_LIST) {
-            var baseResource = getResourceOrModifyForTrims(resourceManager);
-            if (baseResource.isEmpty()) continue;
 
             ResourceLocation emissiveId = ETFUtils2.replaceIdentifier(thisIdentifier, ".png", suffix + ".png");
             Optional<Resource> emissiveResource = resourceManager.getResource(emissiveId);
@@ -265,20 +266,18 @@ public class ETFTexture {
 
     }
 
-    private void setupEnchants() {
+    private void setupEnchants(ResourceManager resourceManager, Optional<Resource> baseResource) {
         if (!ETF.config().getConfig().enableEnchantedTextures) return;
 
-        ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
+        if (baseResource.isEmpty()) return;
         String enchantSuffix = "_enchant";
-        Optional<Resource> vanillaR1 = getResourceOrModifyForTrims(resourceManager);
-        if (vanillaR1.isEmpty()) return;
 
         ResourceLocation possibleEnchantIdentifier = ETFUtils2.replaceIdentifier(thisIdentifier, ".png", enchantSuffix + ".png");
         Optional<Resource> enchantR1 = resourceManager.getResource(possibleEnchantIdentifier);
         if (enchantR1.isEmpty()) return;
 
         String enchantPackName = enchantR1.get().sourcePackId();
-        if (!enchantPackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantPackName, vanillaR1.get().sourcePackId()))) return;
+        if (!enchantPackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantPackName, baseResource.get().sourcePackId()))) return;
 
         enchantIdentifier = possibleEnchantIdentifier;
         ResourceLocation possibleEnchantBlinkIdentifier = ETFUtils2.replaceIdentifier(thisIdentifier, ".png", "_blink" + enchantSuffix + ".png");
@@ -286,7 +285,7 @@ public class ETFTexture {
         if (enchantBlinkR1.isEmpty()) return;
 
         String enchantBlinkPackName = enchantBlinkR1.get().sourcePackId();
-        if (!enchantBlinkPackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantBlinkPackName, vanillaR1.get().sourcePackId()))) return;
+        if (!enchantBlinkPackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantBlinkPackName, baseResource.get().sourcePackId()))) return;
 
         enchantBlinkIdentifier = possibleEnchantBlinkIdentifier;
         ResourceLocation possibleEnchantBlink2Identifier = ETFUtils2.replaceIdentifier(thisIdentifier, ".png", "_blink2" + enchantSuffix + ".png");
@@ -294,13 +293,13 @@ public class ETFTexture {
         if (enchantBlink2R1.isEmpty()) return;
 
         String enchantBlink2PackName = enchantBlink2R1.get().sourcePackId();
-        if (enchantBlink2PackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantBlink2PackName, vanillaR1.get().sourcePackId()))) {
+        if (enchantBlink2PackName.equals(ETFUtils2.returnNameOfHighestPackFromTheseTwo(enchantBlink2PackName, baseResource.get().sourcePackId()))) {
             enchantBlink2Identifier = possibleEnchantBlink2Identifier;
         }
     }
 
     private Optional<Resource> getResourceOrModifyForTrims(final ResourceManager resourceManager) {
-        Optional<Resource> vanillaR1 = resourceManager.getResource(thisIdentifier);
+        Optional<Resource> vanillaR1 = ScopedResourceManagerCache.lookup(resourceManager, thisIdentifier);
 
         if (vanillaR1.isEmpty() &&
                 (thisIdentifier.getPath().contains("textures/trims/models/armor/")//prior to 1.21.2
@@ -310,9 +309,19 @@ public class ETFTexture {
             //create this armor trim as an identifier because fuck Sprites, all my homies hate Sprites
 
             //try get an armor trims base texture just to match what texture pack level it is
-            PackResources pack;
-            vanillaR1 = resourceManager.getResource(ETFUtils2.res(thisIdentifier.getNamespace(), thisIdentifier.getPath().replaceAll("_(.*?)(?=\\.png)", "")));
-            pack = vanillaR1.map(Resource::source)
+            //the material suffix is appended to the pattern texture name with an underscore, e.g. "coast_gold" or
+            // "coast_gold_darker" (or "coast_leggings_gold" prior to 1.21.2), but both the pattern and material names
+            // can contain underscores themselves, so try each split of the file name, longest base name first.
+            //only the file name is considered as the folder can also contain underscores, e.g. "humanoid_leggings"
+            String path = thisIdentifier.getPath();
+            int fileStart = path.lastIndexOf('/') + 1;
+            String folder = path.substring(0, fileStart);
+            String fileName = path.substring(fileStart, path.length() - 4);//remove .png
+            vanillaR1 = Optional.empty();
+            for (int underscore = fileName.lastIndexOf('_'); underscore > 0 && vanillaR1.isEmpty(); underscore = fileName.lastIndexOf('_', underscore - 1)) {
+                vanillaR1 = ScopedResourceManagerCache.lookup(resourceManager, ETFUtils2.res(thisIdentifier.getNamespace(), folder + fileName.substring(0, underscore) + ".png"));
+            }
+            PackResources pack = vanillaR1.map(Resource::source)
                     .orElseGet(() -> Minecraft.getInstance().getVanillaPackResources()
                             //#if MC >= 26.3
                             //$$ .fullResources()
@@ -386,6 +395,23 @@ public class ETFTexture {
 
     public boolean isEnchanted() {
         return this.enchantIdentifier != null;
+    }
+
+    private Boolean isEquipmentLayer = null;
+
+    /**
+     * Equipment layers such as armor and armor trims are rendered with the view offset z layering transform, which
+     * draws them slightly towards the camera so they do not z-fight with each other.
+     * Overlays of these textures must use the same layering, otherwise they are hidden behind the layer they overlay.
+     */
+    public boolean isEquipmentLayer() {
+        if (isEquipmentLayer == null) {
+            String path = thisIdentifier == null ? "" : thisIdentifier.getPath();
+            isEquipmentLayer = path.startsWith("textures/trims/")
+                    || path.startsWith("textures/entity/equipment/")//1.21.2+
+                    || path.startsWith("textures/models/armor/");//prior to 1.21.2
+        }
+        return isEquipmentLayer;
     }
 
     public boolean canPatch() {

@@ -14,8 +14,10 @@ import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import net.minecraft.client.renderer.RenderType;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 import traben.entity_texture_features.features.texture_handlers.ETFTexture;
+import traben.entity_texture_features.utils.ETFUtils2;
 import traben.entity_texture_features.utils.ETFVertexConsumer;
 import traben.entity_texture_features.utils.URenderTypeToVertexConsumer;
 
@@ -27,9 +29,9 @@ import traben.entity_texture_features.utils.URenderTypeToVertexConsumer;
 public class MixinVertexMultiConsumer$Double implements ETFVertexConsumer {
 
 
-    @Shadow @Final private VertexConsumer first;
+    @Shadow @Final @Mutable private VertexConsumer first;
 
-    @Shadow @Final private VertexConsumer second;
+    @Shadow @Final @Mutable private VertexConsumer second;
 
     @Override
     public ETFTexture etf$getETFTexture() {
@@ -67,6 +69,15 @@ public class MixinVertexMultiConsumer$Double implements ETFVertexConsumer {
     @Override
     public void etf$initETFVertexConsumer(URenderTypeToVertexConsumer provider, RenderType renderLayer) {
 
+    }
+
+    @Override
+    public void etf$replaceEndedDelegates() {
+        VertexConsumer replacedFirst = ETFUtils2.replaceIfEnded(first);
+        if (replacedFirst != first) first = replacedFirst;
+
+        VertexConsumer replacedSecond = ETFUtils2.replaceIfEnded(second);
+        if (replacedSecond != second) second = replacedSecond;
     }
 }
 //#endif

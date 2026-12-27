@@ -23,6 +23,8 @@ With more features such as:
  - Player Skin support
  '''
 logoFile = "icon.png"
+# for NeoForge 26.2 and newer, older versions use logoFile
+iconFile = "icon.png"
 
 #[[dependencies.entity_texture_features]]
 #modId = "neoforge"

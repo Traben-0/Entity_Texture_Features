@@ -133,6 +133,10 @@ public final class ETFConfig extends TConfig {
         return emissiveRenderMode;
     }
 
+    /**
+     * The user's per entity setting, this applies to every texture of the entity.
+     * Overrides from properties files are per texture, see {@link ETFManager#TEXTURE_RENDER_LAYER_OVERRIDES}
+     */
     public RenderLayerOverride getRenderLayerOverride() {
         if (entityRenderLayerOverrides.isEmpty())
             return null;

@@ -1,5 +1,6 @@
 package traben.entity_texture_features.utils;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
 
@@ -34,6 +35,7 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.regex.Pattern;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.ResourceLocationException;
@@ -92,6 +94,39 @@ public abstract class ETFUtils2 {
         //#else
         //$$ return new ResourceLocation(namespace, path);
         //#endif
+    }
+
+    private static final Map<ResourceLocation, ResourceLocation> SPRITE_TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Infers the texture file an atlas sprite was stitched from,
+     * e.g. {@code minecraft:entity/shulker/shulker_red} -> {@code minecraft:textures/entity/shulker/shulker_red.png}.
+     * <p>
+     * This holds for the block entity atlases (chests, shulker boxes, beds, decorated pots, etc.).
+     */
+    public static @NotNull ResourceLocation getTextureOfSprite(@NotNull ResourceLocation spriteName) {
+        ResourceLocation texture = SPRITE_TEXTURES.get(spriteName);
+        if (texture != null) return texture;
+
+        if (spriteName.getPath().endsWith(".png")) return spriteName;
+
+        texture = res(spriteName.getNamespace(), "textures/" + spriteName.getPath() + ".png");
+        // Nonstandard paths depend on the current illegal-path support setting, so don't cache those.
+        if (isStandardPath(spriteName.getPath())) {
+            SPRITE_TEXTURES.put(spriteName, texture);
+        }
+        return texture;
+    }
+
+    private static boolean isStandardPath(String path) {
+        for (int i = 0; i < path.length(); i++) {
+            char c = path.charAt(i);
+            if (!(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9')
+                    && c != '_' && c != '-' && c != '.' && c != '/') {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static void setPixel(NativeImage image, int x, int y, int color) {
@@ -219,16 +254,70 @@ public abstract class ETFUtils2 {
 
         // check not null just to be safe, it shouldn't be however
         //noinspection ConstantValue
-        return modified == null ? identifier : modified;
+        if (modified == null) return identifier;
+
+        // blinking & patched textures aren't known until now
+        ETFManager.getInstance().TEXTURE_RENDER_LAYER_OVERRIDES.inherit(etfTexture.thisIdentifier, modified);
+        return modified;
+    }
+
+    public static VertexConsumer replaceIfEnded(VertexConsumer consumer) {
+        //#if MC >= 1.21
+        if (!(consumer instanceof ETFVertexConsumer etf)) return consumer;
+
+        if (consumer instanceof BufferBuilder builder) {
+            if (builder.building) return consumer;
+            var provider = etf.etf$getProvider();
+            var layer = etf.etf$getRenderLayer();
+            return provider == null || layer == null ? consumer : provider.getBuffer(layer);
+        }
+
+        etf.etf$replaceEndedDelegates();
+        //#endif
+        return consumer;
+    }
+
+    public static boolean isZOffsetLayer(RenderType layer, Optional<ResourceLocation> texture) {
+        if (texture.isEmpty()) return false;
+        ETFState.pushRenderLayerModifyState(false);
+        try {
+            return layer == zOffsetLayer(texture.get(), true) || layer == zOffsetLayer(texture.get(), false);
+        } finally {
+            ETFState.popRenderLayerModifyState();
+        }
+    }
+
+    private static RenderType zOffsetLayer(ResourceLocation texture, boolean affectsOutline) {
+        //#if MC >= 26.1
+        //$$ return net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutZOffset(texture, affectsOutline);
+        //#elseif MC >= 12111
+        //$$ return net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCullZOffset(texture, affectsOutline);
+        //#else
+        return RenderType.entityCutoutNoCullZOffset(texture, affectsOutline);
+        //#endif
     }
 
     public static boolean renderEmissive(ETFTexture texture, URenderTypeToVertexConsumer provider, RenderMethodForOverlay renderer) {
+        return renderEmissive(texture, provider, null, renderer);
+    }
+
+    public static boolean renderEmissive(ETFTexture texture, URenderTypeToVertexConsumer provider, @Nullable RenderType baseLayer, RenderMethodForOverlay renderer) {
         if (!ETF.config().getConfig().canDoEmissiveTextures()) return false;
         ResourceLocation emissive = texture.getEmissiveIdentifierOfCurrentState();
         if (emissive != null) {
             ETFState.pushRenderLayerModifyState(false);
 
             VertexConsumer emissiveConsumer = provider.getBuffer(
+                    // equipment layers (armor & trims) are offset towards the camera, use the same layering to match depth
+                    texture.isEquipmentLayer() ?
+                            //#if MC>= 12111
+                            //$$ net.minecraft.client.renderer.rendertype.RenderTypes
+                            //#else
+                            RenderType
+                            //#endif
+                                    .armorCutoutNoCull(emissive) :
+                    baseLayer instanceof ETFRenderLayerWithTexture withTexture && withTexture.etf$isZOffset() ?
+                            zOffsetLayer(emissive, true) :
                     ETFState.canRenderInBrightMode() ?
 
                             //#if MC>= 12111
@@ -340,13 +429,16 @@ public abstract class ETFUtils2 {
         return identifier.equals(changed) ? null : changed;
     }
 
+    private static final Pattern NUMBERED_PNG = Pattern.compile("\\D+\\d+\\.png");
+
     @NotNull
     public static String addVariantNumberSuffix(String identifierString, int variant) {
         if (variant < 2) return identifierString;
 
         String file = identifierString.endsWith(".png") ? "png" : identifierString.substring(identifierString.lastIndexOf('.') + 1);
 
-        if (identifierString.matches("\\D+\\d+\\." + file)) {
+        if ("png".equals(file) ? NUMBERED_PNG.matcher(identifierString).matches()
+                : identifierString.matches("\\D+\\d+\\." + file)) {
             return identifierString.replace("." + file, "." + variant + "." + file);
         }
         return identifierString.replace("." + file, variant + "." + file);
@@ -402,7 +494,7 @@ public abstract class ETFUtils2 {
     @Nullable
     public static Properties readAndReturnPropertiesElseNull(ResourceLocation path) {
         Properties props = new Properties();
-        try (InputStream in = Minecraft.getInstance().getResourceManager().getResource(path).get().open()) {
+        try (InputStream in = ScopedResourceManagerCache.lookup(Minecraft.getInstance().getResourceManager(), path).get().open()) {
             loadProperties(props, in);
             return props;
         } catch (Exception e) {
@@ -568,6 +660,14 @@ public abstract class ETFUtils2 {
     //$$     copy.copyFrom(image);
     //$$     NativeImage old = REGISTERED_IMAGES.put(identifier, copy);
     //$$     if (old != null) old.close();
+    //$$ }
+    //$$
+    //$$ // ExternalTextureProvider never closes the texture it was given, so ETF closes its own when the texture manager closes
+    //$$ public static void closeRegisteredTextures() {
+    //$$     REGISTERED_TEXTURES.values().forEach(TextureResources::close);
+    //$$     REGISTERED_TEXTURES.clear();
+    //$$     REGISTERED_IMAGES.values().forEach(NativeImage::close);
+    //$$     REGISTERED_IMAGES.clear();
     //$$ }
     //$$
     //$$ public static boolean hasRegisteredNativeImage(@Nullable Identifier identifier) {

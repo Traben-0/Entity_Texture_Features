@@ -1,5 +1,6 @@
 package traben.entity_texture_features.utils;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.RenderType;
 import org.jetbrains.annotations.Nullable;
 import traben.entity_texture_features.features.texture_handlers.ETFTexture;
@@ -23,4 +24,6 @@ public interface ETFVertexConsumer {
     RenderType etf$getRenderLayer();
 
     void etf$initETFVertexConsumer(URenderTypeToVertexConsumer provider, RenderType renderLayer);
+
+    default void etf$replaceEndedDelegates() {}
 }

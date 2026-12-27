@@ -30,6 +30,11 @@ package traben.entity_texture_features.mixin.mixins.mods.iris.old;
 //$$             return etf.etf$getId();
 //$$         return Optional.empty();
 //$$     }
+//$$
+//$$     @Override
+//$$     public boolean etf$isZOffset() {
+//$$         return unwrap() instanceof ETFRenderLayerWithTexture etf && etf.etf$isZOffset();
+//$$     }
 //$$ }
 //#else
 import org.spongepowered.asm.mixin.Mixin;
