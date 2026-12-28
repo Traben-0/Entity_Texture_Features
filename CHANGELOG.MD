@@ -9,6 +9,7 @@
 - fixed random textures not applying to guardian beams, dragon fireballs, end crystal beams, and the exploding dragon texture (#367)
 - fixed the dying ender dragon losing its random texture in 26.1+
 - `wither_invulnerable.png` can now fallback to using `wither.properties` if it doesnt have its own properties file (#367)
+- fixed the "Better vanilla skin transparency" setting breaking skin transparency with the Ears mod installed
 
 [7.2.11]
 - the config screen search bar is now case insensitive

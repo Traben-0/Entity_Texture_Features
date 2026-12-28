@@ -54,6 +54,7 @@ public class ETF {
     public static ETFEntityRenderState.ETFRenderStateInit etfRenderStateConstructor = (it)-> new ETFEntityRenderStateViaReference(it); // todo 1.21+ impl that doesn't smuggle entity
 
     public static boolean SKIN_LAYERS_DETECTED = false;
+    public static boolean EARS_DETECTED = false;
 
     public static Set<TConfigHandler<?>> configHandlers = null;
     private static TConfigHandler<ETFConfig> CONFIG = null;
@@ -72,6 +73,7 @@ public class ETF {
 
         // check only once
         SKIN_LAYERS_DETECTED = isThisModLoaded("skinlayers3d");
+        EARS_DETECTED = isThisModLoaded("ears");
         IRIS_DETECTED = isThisModLoaded("iris") || isThisModLoaded("oculus");
         FABRIC_API = isThisModLoaded("fabric") || isThisModLoaded("fabric-api");
 

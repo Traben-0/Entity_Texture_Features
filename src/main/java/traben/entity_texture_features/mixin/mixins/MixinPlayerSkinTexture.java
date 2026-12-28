@@ -23,6 +23,8 @@ import net.minecraft.client.renderer.texture.SkinTextureDownloader;
 //$$ @Mixin(HttpTexture.class)
 //#endif
 
+//TODO ew, rework later to avoid cancelling as much as possible for other mods like ears
+
 public abstract class MixinPlayerSkinTexture {
 
 
@@ -36,7 +38,7 @@ public abstract class MixinPlayerSkinTexture {
 
     @Inject(method = "setNoAlpha", cancellable = true, at = @At("HEAD"))
     private static void etf$cancelling(final NativeImage image, final int x1, final int y1, final int x2, final int y2, final CallbackInfo ci) {
-        if (ETF.config().getConfig() != null) {
+        if (ETF.config().getConfig() != null && !ETF.EARS_DETECTED) {
             var mode = ETF.config().getConfig().skinTransparencyMode;
 
             if (mode == ETFConfig.SkinTransparencyMode.ETF_SKINS_ONLY && ETFPlayerTexture.remappingETFSkin) {
@@ -55,7 +57,7 @@ public abstract class MixinPlayerSkinTexture {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/SkinTextureDownloader;setNoAlpha(Lcom/mojang/blaze3d/platform/NativeImage;IIII)V"
                     , ordinal = 0))
     private static void etf$differentAlpha(final NativeImage nativeImage, final String string, final CallbackInfoReturnable<NativeImage> cir, @Local(ordinal = 0) boolean isLegacySkin) {
-        if (ETF.config().getConfig() != null && ETF.config().getConfig().skinTransparencyInExtraPixels) {
+        if (etf$shouldLimitAlphaRegions()) {
             //limit the alpha regions to the uv specifically mapped to the vanilla model only
             etf$alpha(nativeImage, cir, isLegacySkin);
         }
@@ -67,7 +69,7 @@ public abstract class MixinPlayerSkinTexture {
 //$$             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/HttpTexture;setNoAlpha(Lcom/mojang/blaze3d/platform/NativeImage;IIII)V"
 //$$                     , ordinal = 0))
 //$$     private void etf$differentAlpha(final NativeImage image, final CallbackInfoReturnable<NativeImage> cir, @Local(ordinal = 0) boolean isLegacySkin) {
-//$$         if (ETF.config().getConfig() != null && ETF.config().getConfig().skinTransparencyInExtraPixels) {
+//$$         if (etf$shouldLimitAlphaRegions()) {
 //$$             //limit the alpha regions to the uv specifically mapped to the vanilla model only
 //$$             etf$alpha(image, cir, isLegacySkin);
 //$$         }
@@ -85,6 +87,15 @@ public abstract class MixinPlayerSkinTexture {
     //#endif
 
     @Unique
+    private static boolean etf$shouldLimitAlphaRegions() {
+        // The Ears mod reads its skin data when vanilla makes its first setNoAlpha() call, which etf$alpha() would skip.
+        // Ears already leaves the same extra pixels transparent, so nothing is lost by leaving it to Ears
+        return !ETF.EARS_DETECTED
+                && ETF.config().getConfig() != null
+                && ETF.config().getConfig().skinTransparencyInExtraPixels;
+    }
+
+    @Unique
     private static void etf$alpha(final NativeImage image, final CallbackInfoReturnable<NativeImage> cir, final boolean isLegacySkin) {
         //head
         setNoAlpha(image, 8, 0, 24, 8);
@@ -99,7 +110,7 @@ public abstract class MixinPlayerSkinTexture {
         setNoAlpha(image, 20, 16, 36, 20);
         setNoAlpha(image, 44, 16, 52, 20);
         //main
-        setNoAlpha(image, 0, 20, 64, 32);
+        setNoAlpha(image, 0, 20, 56, 32);
 
         //alt limbs
         setNoAlpha(image, 20, 48, 28, 52);
