@@ -80,16 +80,23 @@ import net.minecraft.server.packs.resources.Resource;
 
 public abstract class ETFUtils2 {
 
+
+    //#if MC < 1.21
+    //$$ @SuppressWarnings("removal") // Forge moment
+    //#endif
     public static @NotNull ResourceLocation res(String fullPath){
-        //#if MC >= 12100
+        //#if MC >= 1.21
         return ResourceLocation.parse(fullPath);
         //#else
         //$$ return new ResourceLocation(fullPath);
         //#endif
     }
 
+    //#if MC < 1.21
+    //$$ @SuppressWarnings("removal") // Forge moment
+    //#endif
     public static @NotNull ResourceLocation res(String namespace, String path){
-        //#if MC >= 12100
+        //#if MC >= 1.21
         return ResourceLocation.fromNamespaceAndPath(namespace, path);
         //#else
         //$$ return new ResourceLocation(namespace, path);

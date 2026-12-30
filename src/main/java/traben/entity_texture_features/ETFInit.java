@@ -19,10 +19,17 @@ public class ETFInit implements ClientModInitializer {
 //$$
 //$$ @net.minecraftforge.fml.common.Mod("entity_texture_features")
 //$$ public class ETFInit {
-//$$    public ETFInit() {
+    //#if MC >= 1.21.3
+    //$$ public ETFInit(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext context) {
+    //#else
+    //$$ // 1.20.1: get() is deprecated from Forge 47.4, but the constructor parameter replacing it is missing from older 47.x builds
+    //$$ @SuppressWarnings("removal")
+    //$$ public ETFInit() {
+    //$$    ModLoadingContext context = ModLoadingContext.get();
+    //#endif
 //$$        if (FMLEnvironment.dist == Dist.CLIENT) {
 //$$            try {
-//$$                 ModLoadingContext.get().registerExtensionPoint(
+//$$                 context.registerExtensionPoint(
 //$$                         ConfigScreenHandler.ConfigScreenFactory.class,
 //$$                         () -> new ConfigScreenHandler.ConfigScreenFactory(
                         //#if MC >= 12004 || MC == 12001
@@ -34,7 +41,7 @@ public class ETFInit implements ClientModInitializer {
 //$$                 System.out.println("[Entity Texture Features]: Mod config broken, download latest forge version");
 //$$             }
 //$$
-//$$             ModLoadingContext.get().registerExtensionPoint(IExtensionPoint.DisplayTest.class, () -> new IExtensionPoint.DisplayTest(() -> IExtensionPoint.DisplayTest.IGNORESERVERONLY, (a, b) -> true));
+//$$             context.registerExtensionPoint(IExtensionPoint.DisplayTest.class, () -> new IExtensionPoint.DisplayTest(() -> IExtensionPoint.DisplayTest.IGNORESERVERONLY, (a, b) -> true));
 //$$             ETF.start();
 //$$         }
 //$$     }

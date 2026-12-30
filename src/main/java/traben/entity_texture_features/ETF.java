@@ -38,6 +38,7 @@ import net.fabricmc.loader.api.FabricLoader;
 //#else
 //$$ import net.neoforged.fml.ModList;
 //$$ import net.neoforged.fml.loading.FMLPaths;
+//$$ import net.neoforged.fml.loading.FMLLoader;
 //$$ import net.neoforged.fml.loading.LoadingModList;
 //$$ import net.neoforged.neoforgespi.language.IModInfo;
 //#endif
@@ -223,7 +224,7 @@ public class ETF {
         //$$     if (list != null) {
         //$$         return list.isLoaded(modId);
         //$$     } else {
-        //$$         LoadingModList list2 = LoadingModList.get();
+        //$$         LoadingModList list2 = earlyModList();
         //$$         if (list2 != null) {
         //$$             return list2.getModFileById(modId) != null;
         //$$         } else {
@@ -263,7 +264,7 @@ public class ETF {
         //$$     if (list != null) {
         //$$         return list.getMods().stream().map(IModInfo::getModId).toList();
         //$$     } else {
-        //$$         LoadingModList list2 = LoadingModList.get();
+        //$$         LoadingModList list2 = earlyModList();
         //$$         if (list2 != null) {
         //$$             return list2.getModFiles().stream()
         //$$                     .flatMap(it -> it.getMods().stream())
@@ -280,6 +281,18 @@ public class ETF {
         //$$
         //#endif
     }
+
+    //#if FORGE && MC >= 26.1
+    //#elseif !FABRIC
+    //$$ private static LoadingModList earlyModList() {
+        //#if !FORGE && MC >= 1.21.9
+        //$$ FMLLoader loader = FMLLoader.getCurrentOrNull();
+        //$$ return loader == null ? null : loader.getLoadingModList();
+        //#else
+        //$$ return LoadingModList.get();
+        //#endif
+    //$$ }
+    //#endif
 
     @SuppressWarnings("unused")
     public static boolean isForge() {
