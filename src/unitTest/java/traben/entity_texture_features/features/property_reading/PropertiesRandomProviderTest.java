@@ -236,6 +236,26 @@ class PropertiesRandomProviderTest {
         }
 
         @Test
+        void nbtPrefixesAreScopedToOneParseAndOneRule() {
+            var file = props("skins.1", "2", "skins.10", "3");
+            for (String prefix : List.of("nbt", "nbtClient", "nbtVehicle")) {
+                String key = prefix + ".10.Age";
+                file.setProperty(key, "5");
+                var parsed = rules(file);
+                assertTrue(parsed.get(0).isAlwaysMet());
+                assertFalse(parsed.get(1).isAlwaysMet());
+                file.remove(key);
+                assertTrue(rules(file).get(1).isAlwaysMet());
+            }
+        }
+
+        @Test
+        void invalidNbtEntriesStillInvalidateTheWholeCondition() {
+            assertTrue(onlyRule("skins.1", "2", "nbt.1.Age", "5", "nbt.1.", "5").isAlwaysMet());
+            assertTrue(onlyRule("skins.1", "2", "nbt.1.Age", "5", "nbt.1.Name", " ").isAlwaysMet());
+        }
+
+        @Test
         void unknownPropertiesAreIgnored() {
             assertTrue(onlyRule("skins.1", "2", "notARealProperty.1", "5").isAlwaysMet());
         }
