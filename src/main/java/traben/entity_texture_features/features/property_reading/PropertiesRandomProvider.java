@@ -96,7 +96,7 @@ public class PropertiesRandomProvider implements ETFApi.ETFVariantSuffixProvider
 
         validateRuleNumbers(propertiesFilePath, numbersList);
 
-        var reader = RandomProperties.readerFor(properties);
+        var reader = new RandomProperties.RuleReader(properties);
         List<RandomPropertyRule> allRulesOfProperty = new ArrayList<>();
         for (Integer ruleNumber :
                 numbersList) {
@@ -113,7 +113,7 @@ public class PropertiesRandomProvider implements ETFApi.ETFVariantSuffixProvider
                         getWeights(properties, ruleNumber),
                         getSeedOffset(properties, ruleNumber),
                         properties.getProperty("seedSource." + ruleNumber),
-                        reader.apply(ruleNumber)
+                        reader.read(ruleNumber)
                 ));
             } else {
                 ETFUtils2.logWarn("property number \"" + ruleNumber + ". in file \"" + propertiesFilePath + ". failed to read.");

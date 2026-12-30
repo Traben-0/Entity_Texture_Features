@@ -11,7 +11,6 @@ import traben.entity_texture_features.features.property_reading.properties.optif
 import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
-import java.util.function.IntFunction;
 
 public class RandomProperties {
     @SuppressWarnings("StaticCollection")
@@ -147,10 +146,21 @@ public class RandomProperties {
         return getAllRegisteredRandomPropertiesOfIndex(properties, propertyNum, null);
     }
 
-    /** Create a reader for one parse only. Never reuse it across resource reloads. */
-    public static IntFunction<RandomProperty[]> readerFor(Properties properties) {
-        var prefixes = indexNbtPrefixes(properties);
-        return number -> getAllRegisteredRandomPropertiesOfIndex(properties, number, prefixes);
+    /** Keep the prefix index with its source file for the duration of one parse. */
+    public static final class RuleReader {
+        private final Properties properties;
+        private final @Nullable Set<String> nbtPrefixes;
+
+        public RuleReader(Properties properties) {
+            this.properties = properties;
+            // Subclasses may expose different keys through keySet and entrySet.
+            nbtPrefixes = knownReaders && properties.getClass() == Properties.class
+                    ? indexNbtPrefixes(properties.keySet()) : null;
+        }
+
+        public RandomProperty[] read(int ruleNumber) {
+            return getAllRegisteredRandomPropertiesOfIndex(properties, ruleNumber, nbtPrefixes);
+        }
     }
 
     private static RandomProperty[] getAllRegisteredRandomPropertiesOfIndex(
@@ -169,21 +179,15 @@ public class RandomProperties {
     }
 
 
-    private static boolean isNbtReader(String id) {
-        return "nbt".equals(id) || "nbtClient".equals(id) || "nbtVehicle".equals(id);
-    }
-
     // Match NBTProperty.entrySet() and startsWith exactly, including the final dot.
     // A blank name or invalid value must still reach ETF's validator. Never cache across parses.
-    private static @Nullable Set<String> indexNbtPrefixes(Properties properties) {
-        if (!knownReaders || properties.getClass() != Properties.class) return null;
+    private static @Nullable Set<String> indexNbtPrefixes(Set<?> keys) {
         var result = new HashSet<String>();
-        for (Object raw : properties.keySet()) {
+        for (Object raw : keys) {
             if (!(raw instanceof String key)) return null;
             if (!key.startsWith("nbt")) continue;
-            int dot = key.indexOf('.');
-            if (dot < 0 || !isNbtReader(key.substring(0, dot))) continue;
-            int end = key.indexOf('.', dot + 1);
+            if (!key.startsWith("nbt.") && !key.startsWith("nbtClient.") && !key.startsWith("nbtVehicle.")) continue;
+            int end = key.indexOf('.', key.indexOf('.') + 1);
             if (end >= 0) result.add(key.substring(0, end + 1));
         }
         return result;
