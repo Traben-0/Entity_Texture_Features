@@ -16,8 +16,18 @@ public class RandomProperties {
     @SuppressWarnings("StaticCollection")
     private static final Set<RandomPropertyFactory> REGISTERED_PROPERTIES = new HashSet<>();
 
+    private static volatile boolean knownReaders = true;
+    private static final Set<String> EMF_READERS = Set.of("modelRule", "modelSuffix",
+            "var", "varb", "global_var", "global_varb");
+    private static final RandomPropertyFactory NBT = RandomPropertyFactory.of("nbt",
+            "config.entity_texture_features.property_explanation.nbt", NBTProperty::getPropertyOrNull);
+    private static final RandomPropertyFactory CLIENT_NBT = RandomPropertyFactory.of("nbtClient",
+            "config.entity_texture_features.property_explanation.nbt_client", NBTClientProperty::getPropertyOrNull);
+    private static final RandomPropertyFactory VEHICLE_NBT = RandomPropertyFactory.of("nbtVehicle",
+            "config.entity_texture_features.property_explanation.nbt_vehicle", NBTVehicleProperty::getPropertyOrNull);
+
     static {
-        register(
+        addFactories(
                 // ETF properties
                 RandomPropertyFactory.of("angry", "config.entity_texture_features.property_explanation.angry", AngryProperty::getPropertyOrNull),
                 RandomPropertyFactory.of("creeperCharged", "config.entity_texture_features.property_explanation.creeper", ChargedCreeperProperty::getPropertyOrNull),
@@ -40,7 +50,7 @@ public class RandomProperties {
                 RandomPropertyFactory.of("isClientPlayer", "config.entity_texture_features.property_explanation.client", ClientPlayerProperty::getPropertyOrNull, true),
                 RandomPropertyFactory.of("teams", "config.entity_texture_features.property_explanation.team", TeamProperty::getPropertyOrNull),
                 RandomPropertyFactory.of("blockSpawned", "config.entity_texture_features.property_explanation.block_spawned", BlockSpawnedProperty::getPropertyOrNull, true),
-                RandomPropertyFactory.of("nbtVehicle", "config.entity_texture_features.property_explanation.nbt_vehicle", NBTVehicleProperty::getPropertyOrNull),
+                VEHICLE_NBT,
                 RandomPropertyFactory.of("blockAbove", "config.entity_texture_features.property_explanation.block_above", BlockAboveProperty::getPropertyOrNull),
                 RandomPropertyFactory.of("blockAboveSolid", "config.entity_texture_features.property_explanation.block_above_solid", BlockAboveSolidProperty::getPropertyOrNull),
                 RandomPropertyFactory.of("blockBelow", "config.entity_texture_features.property_explanation.block_below", BlockBelowProperty::getPropertyOrNull),
@@ -61,7 +71,7 @@ public class RandomProperties {
                 RandomPropertyFactory.of("textureSuffix", "config.entity_texture_features.property_explanation.texture_suffix", TextureSuffixProperty::getPropertyOrNull),
                 RandomPropertyFactory.of("textureRule", "config.entity_texture_features.property_explanation.texture_rule", TextureRuleIndexProperty::getPropertyOrNull),
                 RandomPropertyFactory.of("modLoaded", "config.entity_texture_features.property_explanation.mod_rule", ModLoadedProperty::getPropertyOrNull),
-                RandomPropertyFactory.of("nbtClient", "config.entity_texture_features.property_explanation.nbt_client", NBTClientProperty::getPropertyOrNull),
+                CLIENT_NBT,
                 RandomPropertyFactory.of("minecraftVersion", "config.entity_texture_features.property_explanation.mc_version", MinecraftVersionProperty::getPropertyOrNull),
                 RandomPropertyFactory.of("Difficulty", "config.entity_texture_features.property_explanation.difficulty", DifficultyProperty::getPropertyOrNull),
                 RandomPropertyFactory.of("regionalDifficulty", "config.entity_texture_features.property_explanation.regional_difficulty", RegionalDifficultyProperty::getPropertyOrNull),
@@ -80,7 +90,7 @@ public class RandomProperties {
                 RandomPropertyFactory.of("heights", "config.entity_texture_features.property_explanation.height", HeightProperty::getPropertyOrNull, true),
                 RandomPropertyFactory.of("moonPhase", "config.entity_texture_features.property_explanation.moon", MoonPhaseProperty::getPropertyOrNull, true),
                 RandomPropertyFactory.of("name", "config.entity_texture_features.property_explanation.name", NameProperty::getPropertyOrNull),
-                RandomPropertyFactory.of("nbt", "config.entity_texture_features.property_explanation.nbt", NBTProperty::getPropertyOrNull),
+                NBT,
                 RandomPropertyFactory.of("professions", "config.entity_texture_features.property_explanation.profession", ProfessionProperty::getPropertyOrNull),
                 RandomPropertyFactory.of("sizes", "config.entity_texture_features.property_explanation.size", SizeProperty::getPropertyOrNull),
                 RandomPropertyFactory.of("dayTime", "config.entity_texture_features.property_explanation.day_time", TimeOfDayProperty::getPropertyOrNull),
@@ -100,6 +110,22 @@ public class RandomProperties {
      * @param properties the property to be registered for testing
      */
     public static void register(RandomPropertyFactory... properties) {
+        registerFromMod(null, properties);
+    }
+
+    // An external factory can change the keys while reading a rule. EMF's existing
+    // readers only inspect them. Fall back for any other registration.
+    public static void registerFromMod(@Nullable String modId, RandomPropertyFactory... properties) {
+        for (var factory : properties) {
+            if (factory != null && (!"entity_model_features".equals(modId) || !EMF_READERS.contains(factory.getPropertyId()))) {
+                knownReaders = false;
+                break;
+            }
+        }
+        addFactories(properties);
+    }
+
+    private static void addFactories(RandomPropertyFactory... properties) {
         for (RandomPropertyFactory factory :
                 properties) {
             if (factory != null) {
@@ -117,10 +143,34 @@ public class RandomProperties {
      * @return the array of all {@link RandomProperty} that are present for this property index.
      */
     public static RandomProperty[] getAllRegisteredRandomPropertiesOfIndex(Properties properties, int propertyNum) {
+        return getAllRegisteredRandomPropertiesOfIndex(properties, propertyNum, null);
+    }
+
+    /** Keep the prefix index with its source file for the duration of one parse. */
+    public static final class RuleReader {
+        private final Properties properties;
+        private final @Nullable Set<String> nbtPrefixes;
+
+        public RuleReader(Properties properties) {
+            this.properties = properties;
+            // Subclasses may expose different keys through keySet and entrySet.
+            nbtPrefixes = knownReaders && properties.getClass() == Properties.class
+                    ? indexNbtPrefixes(properties.keySet()) : null;
+        }
+
+        public RandomProperty[] read(int ruleNumber) {
+            return getAllRegisteredRandomPropertiesOfIndex(properties, ruleNumber, nbtPrefixes);
+        }
+    }
+
+    private static RandomProperty[] getAllRegisteredRandomPropertiesOfIndex(
+            Properties properties, int propertyNum, @Nullable Set<String> nbtPrefixes) {
         ArrayList<RandomProperty> randomProperties = new ArrayList<>();
         for (RandomPropertyFactory factory :
                 REGISTERED_PROPERTIES) {
             if (factory != null) {
+                if (nbtPrefixes != null && (factory == NBT || factory == CLIENT_NBT || factory == VEHICLE_NBT)
+                        && knownReaders && !nbtPrefixes.contains(factory.getPropertyId() + "." + propertyNum + ".")) continue;
                 RandomProperty property = factory.getPropertyOrNull(properties, propertyNum);
                 if (property != null) randomProperties.add(property);
             }
@@ -128,6 +178,20 @@ public class RandomProperties {
         return randomProperties.toArray(new RandomProperty[0]);
     }
 
+
+    // Match NBTProperty.entrySet() and startsWith exactly, including the final dot.
+    // A blank name or invalid value must still reach ETF's validator. Never cache across parses.
+    private static @Nullable Set<String> indexNbtPrefixes(Set<?> keys) {
+        var result = new HashSet<String>();
+        for (Object raw : keys) {
+            if (!(raw instanceof String key)) return null;
+            if (!key.startsWith("nbt")) continue;
+            if (!key.startsWith("nbt.") && !key.startsWith("nbtClient.") && !key.startsWith("nbtVehicle.")) continue;
+            int end = key.indexOf('.', key.indexOf('.') + 1);
+            if (end >= 0) result.add(key.substring(0, end + 1));
+        }
+        return result;
+    }
 
     public interface RandomPropertyFactory {
 

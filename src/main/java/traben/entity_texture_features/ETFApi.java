@@ -445,7 +445,7 @@ public final class ETFApi {
      */
     public static void registerCustomRandomPropertyFactory(String yourModId, RandomProperties.RandomPropertyFactory... factories) {
         if (factories != null && factories.length != 0) {
-            RandomProperties.register(factories);
+            RandomProperties.registerFromMod(yourModId, factories);
             ETFUtils2.logMessage(factories.length + " new ETF Random Properties registered by " + yourModId);
         }
     }
